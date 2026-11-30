@@ -1,0 +1,29 @@
+{
+  "name": "betteriot-front",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BetterIOT 边缘网关 Web 配置端（Vue 3），对接 BetterIOT.Service 的 /api/* 接口",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "plan": "node tests/plans/generate-plans.mjs",
+    "test": "vitest run",
+    "test:ui": "vitest run tests/ui",
+    "test:api": "vitest run tests/api",
+    "test:unit": "vitest run tests/unit",
+    "report": "node tests/report.mjs"
+  },
+  "dependencies": {
+    "vue": "^3.4.38",
+    "vue-router": "^4.4.3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.1.4",
+    "@vue/test-utils": "^2.4.6",
+    "jsdom": "^24.1.2",
+    "vite": "^5.4.8",
+    "vitest": "^2.1.1"
+  }
+}

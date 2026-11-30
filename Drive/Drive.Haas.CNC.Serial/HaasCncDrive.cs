@@ -91,7 +91,17 @@ namespace Drive.Haas.CNC.Serial
             catch (Exception ex)
             {
                 Console.WriteLine("SendCommand() :: Exception :: " + ex.Message);
-                serialPort?.Open();
+                //端口已打开时再 Open() 会抛 InvalidOperationException 并逃出本方法
+                if (serialPort != null && serialPort.IsOpen == false)
+                {
+                    try
+                    {
+                        serialPort.Open();
+                    }
+                    catch
+                    {
+                    }
+                }
             }
             finally
             {
@@ -152,7 +162,8 @@ namespace Drive.Haas.CNC.Serial
                 }
                 Ds.Add(tmpZeroRet);
                 response = readData("Q500");
-                if (response != null && response.Count > 1)
+                //下面会取到 response[2]，只判断 Count > 1 会越界
+                if (response != null && response.Count > 2)
                 {
                     if (response[0] == "PROGRAM")
                     {

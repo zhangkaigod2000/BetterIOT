@@ -1,0 +1,45 @@
+/* BetterIOT Web 配置端 — 设计令牌（与 docs/web-config-prototype 原型一致）
+   style: tech-dark / industrial-utilitarian（SCADA 运维台）
+   视图与组件只允许引用这里的变量，不允许自定义颜色、字号、圆角、间距 */
+:root {
+  --bg: #0d1216;
+  --bg-2: #11181e;
+  --surface: #161f26;
+  --surface-2: #1b252d;
+  --surface-3: #202c35;
+  --border: #26323c;
+  --border-2: #31404b;
+
+  --text: #dce5ec;
+  --text-sub: #8fa0ac;
+  --text-dim: #63747f;
+
+  --primary: #17c3b2;
+  --primary-hover: #1fd7c4;
+  --primary-dim: #0f6b62;
+  --primary-soft: rgba(23, 195, 178, .12);
+  --ok: #3fb950;
+  --warn: #d29922;
+  --danger: #f85149;
+  --idle: #63747f;
+  --ok-soft: rgba(63, 185, 80, .12);
+  --warn-soft: rgba(210, 153, 34, .13);
+  --danger-soft: rgba(248, 81, 73, .13);
+
+  --font-display: "Bahnschrift SemiBold Condensed", "Bahnschrift", "DIN Alternate", "Segoe UI Semibold", "Microsoft YaHei", sans-serif;
+  --font-body: "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", "Segoe UI", sans-serif;
+  --font-mono: "Cascadia Mono", "Sarasa Mono SC", Consolas, "DejaVu Sans Mono", monospace;
+
+  --fs-12: 12px; --fs-13: 13px; --fs-14: 14px; --fs-16: 16px; --fs-20: 20px; --fs-26: 26px; --fs-34: 34px;
+
+  --r-sm: 6px; --r-md: 10px; --r-lg: 14px;
+  --sh-sm: 0 1px 2px rgba(0, 0, 0, .4);
+  --sh-md: 0 6px 18px -8px rgba(0, 0, 0, .55);
+  --sh-lg: 0 18px 44px -14px rgba(0, 0, 0, .65);
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-6: 24px; --sp-8: 32px; --sp-12: 48px;
+
+  --sidebar-w: 232px;
+  --content-max: 1440px;
+
+  --ease: cubic-bezier(.2, .7, .3, 1);
+}

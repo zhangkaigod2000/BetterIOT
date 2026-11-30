@@ -30,9 +30,10 @@ namespace Drive.GBxfxy
         static object obj = new object();
 
         /// <summary>
-        /// 线程取消
+        /// 线程取消。原来声明后从未赋值，Stop() 里的 Cancel() 必然空引用异常并被 catch 吞掉，
+        /// 导致监听 socket 永远不会被关闭。
         /// </summary>
-        CancellationTokenSource _CancellationTokenSource = null;
+        CancellationTokenSource _CancellationTokenSource = new CancellationTokenSource();
 
         /// <summary>
         /// 数据刷新频率
@@ -84,10 +85,7 @@ namespace Drive.GBxfxy
                     }
                     catch(Exception ex)
                     {
-                        //if (OnDeviceError != null)
-                        //{
-                        //    OnDeviceError(null, ex);
-                        //}
+                        Console.WriteLine($"GBxfxy 监听失败: {ex.Message}");
                     }
                 }
             }
@@ -120,7 +118,7 @@ namespace Drive.GBxfxy
             }
             catch(Exception ex)
             {
-                //OnDeviceError(null, ex);
+                Console.WriteLine($"GBxfxy 接受客户端连接失败: {ex.Message}");
             }
             try
             {
@@ -189,6 +187,7 @@ namespace Drive.GBxfxy
                     }
                     catch(Exception ee)
                     {
+                        Console.WriteLine($"GBxfxy 处理上行数据失败: {ee.Message}");
                     }
                     client.BeginReceive(state.buffer, 0, StateObject.BufferSize, 0,
                         new AsyncCallback(ReceiveCallback), state);
@@ -205,10 +204,7 @@ namespace Drive.GBxfxy
             }
             catch (Exception e)
             {
-                //if (OnDeviceError != null)
-                //{
-                //    OnDeviceError(null, e);
-                //}
+                Console.WriteLine($"GBxfxy 接收回调异常: {e.Message}");
             }
         }
 
@@ -240,10 +236,7 @@ namespace Drive.GBxfxy
             }
             catch(Exception ex)
             {
-                //if (OnDeviceError != null)
-                //{
-                //    OnDeviceError(null, ex);
-                //}
+                Console.WriteLine($"GBxfxy 停止监听失败: {ex.Message}");
             }
         }
     }

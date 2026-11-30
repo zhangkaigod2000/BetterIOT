@@ -103,18 +103,9 @@ namespace Drive.DLT645
         private byte[] SendData(string DEVNO, DLData data)
         {
             byte[] send;
-            if (data.ByteCount == 2)
-            {
-                send = new byte[18];
-            }
-            else if (data.ByteCount == 4)
-            {
-                send = new byte[20];
-            }
-            else
-            {
-                send = new byte[20];
-            }
+            //DLT645 读数据帧固定 20 字节：4×FE + 68 + 6 字节地址 + 68 + 11 + 长度 + 4 字节数据标识 + 校验 + 16
+            //原来按 ByteCount 分配 18 字节，但下面仍然写 send[18]、send[19]，必然越界
+            send = new byte[20];
             // FE FE FE FE 68 23 91 78 56 34 12 68 11 04 33 36 35 35 80 16
             //头包
             send[0] = send[1] = send[2] = send[3] = 0xFE;   //发4字节的0xFE

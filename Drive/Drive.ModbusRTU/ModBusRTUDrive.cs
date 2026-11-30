@@ -123,7 +123,9 @@ namespace Drive.ModbusRTU
                     int bytesRead = serialPort.Read(Bt1, 0, 2048);
                     if (bytesRead > 0)
                     {
-                        IEnumerable<IOTData> tempdata = GetData(Bt1);
+                        //响应就是上面刚发送的那条命令的响应，直接把它传进去。
+                        //原来按从站地址在 Commands 里 Single() 查找，同一从站有多条命令时必然抛异常，整轮采集中断。
+                        IEnumerable<IOTData> tempdata = GetData(Bt1, SDTCmd);
                         if (tempdata != null)
                         {
                             iots.AddRange(tempdata);
@@ -133,26 +135,33 @@ namespace Drive.ModbusRTU
                 }
                 catch (Exception ex)
                 {
-                    throw ex;
+                    Console.WriteLine($"[{DriveConfig.DriveCode}] 命令 {BitConverter.ToString(SDTCmd.Command)} 失败: {ex.Message}");
+                    throw;
                 }
                 System.Threading.Thread.Sleep(10);
             }
             return iots;
         }
 
-        private IEnumerable<IOTData> GetData(byte[] ReplyMsg)
+        private IEnumerable<IOTData> GetData(byte[] ReplyMsg, SDTCommand TCmd)
         {
             List<IOTData> Ds = new List<IOTData>();
             //大于0说明有收到数据！没有收到就说明发送出去的结果有异常
-            int iNum = ReplyMsg[2];
-            if (Commands.Any(n => n.Command[0] == ReplyMsg[0]) == false)
+            if (ReplyMsg == null || ReplyMsg.Length < 3 || TCmd == null || TCmd.Command == null || TCmd.Command.Length < 2)
             {
                 return null;
             }
-            SDTCommand TCmd = Commands.Single(n => n.Command[0] == ReplyMsg[0]);
-            //判断是否是同样的命令功能
-            if (ReplyMsg[1] != TCmd.Command[1])
+            //校验响应与请求的从站地址、功能码是否一致
+            if (ReplyMsg[0] != TCmd.Command[0] || ReplyMsg[1] != TCmd.Command[1])
             {
+                Console.WriteLine($"[{DriveConfig.DriveCode}] 响应与请求不匹配: {BitConverter.ToString(ReplyMsg, 0, Math.Min(3, ReplyMsg.Length))}");
+                return null;
+            }
+            int iNum = ReplyMsg[2];
+            //数据字节数不够时不能按公式取值，否则会把 0 当成真实数据
+            if (ReplyMsg.Length < StartNum + iNum)
+            {
+                Console.WriteLine($"[{DriveConfig.DriveCode}] 响应长度不足: 声明 {iNum} 字节，实际 {ReplyMsg.Length} 字节");
                 return null;
             }
             string strGroup = Guid.NewGuid().ToString("N");

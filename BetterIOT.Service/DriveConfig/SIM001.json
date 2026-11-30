@@ -1,0 +1,11 @@
+{
+  "DriveCode": "SIM001",
+  "DriveType": "TestSimulator",
+  "ReMark": "模拟测试设备，用于验证全链路",
+  "CycleTime": 3000,
+  "Tags": [
+    { "Name": "温度", "Address": "TEMP01", "Unit": "C", "Min": 20, "Max": 80, "Decimals": 2 },
+    { "Name": "压力", "Address": "PRES01", "Unit": "MPa", "Min": 0.1, "Max": 1.2, "Decimals": 3 },
+    { "Name": "转速", "Address": "RPM01", "Unit": "rpm", "Min": 800, "Max": 3000, "Decimals": 0 }
+  ]
+}

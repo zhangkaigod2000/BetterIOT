@@ -1,0 +1,41 @@
+/**
+ * 测试计划执行记录器。
+ *
+ * 每条测试计划（BP-xxxxxx）都会记录 pass / fail 与失败原因，
+ * 结果写入 tests/results/{category}.json，供汇总报告使用。
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+export const RESULTS_DIR = path.join(here, '..', 'results')
+export const PLAN_FILE = path.join(here, '..', 'plans', 'test-plan.json')
+
+let cache = null
+export function loadPlans() {
+  if (cache) return cache
+  const raw = fs.readFileSync(PLAN_FILE, 'utf8').replace(/^\uFEFF/, '')
+  cache = JSON.parse(raw)
+  return cache
+}
+
+export function plansOf(predicate) {
+  return loadPlans().filter(predicate)
+}
+
+export function createRecorder(category) {
+  const rows = []
+  return {
+    record(id, pass, error) {
+      rows.push({ id, pass: !!pass, error: pass ? '' : String(error || '').slice(0, 600) })
+    },
+    get total() { return rows.length },
+    get failed() { return rows.filter((r) => !r.pass) },
+    flush() {
+      if (!fs.existsSync(RESULTS_DIR)) fs.mkdirSync(RESULTS_DIR, { recursive: true })
+      fs.writeFileSync(path.join(RESULTS_DIR, category + '.json'), JSON.stringify(rows))
+      return path.join(RESULTS_DIR, category + '.json')
+    }
+  }
+}

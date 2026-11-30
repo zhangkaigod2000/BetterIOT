@@ -1,9 +1,6 @@
 ﻿using MQTTnet;
 using MQTTnet.Client;
-using MQTTnet.Client.Connecting;
-using MQTTnet.Client.Disconnecting;
-using MQTTnet.Client.Options;
-using MQTTnet.Client.Receiving;
+using MQTTnet.Formatter;
 using MQTTnet.Protocol;
 using System;
 using System.Text;
@@ -14,94 +11,151 @@ namespace BetterIOT.Service.Base
     public class MQTTTranData
     {
         IMqttClient mtqqClient;
-        IMqttClientOptions _IMqttClientOptions;
+        MqttClientOptions _options;
 
         string MyClientID;
 
         public DateTime SendTime = DateTime.Now;
 
-        bool IsRun = true;
+        volatile bool IsRun = true;
         string[] Topic;
 
         //获取到数据
-        public delegate void OnGetDataHandler(object sender,string ClientId,string topic, string e);
+        public delegate void OnGetDataHandler(object sender, string ClientId, string topic, string e);
         public event OnGetDataHandler OnGetData;
 
-        public MQTTTranData(string ClientId,string MQTTerver,int MQTTPort,string MQTTUsr ,string MQTTPsw)
+        public MQTTTranData(string ClientId, string MQTTerver, int MQTTPort, string MQTTUsr, string MQTTPsw)
         {
             MyClientID = ClientId;
-            MqttClientOptions options = new MqttClientOptions()
+
+            MqttClientOptionsBuilder builder = new MqttClientOptionsBuilder()
+                .WithClientId(ClientId)
+                .WithTcpServer(MQTTerver, MQTTPort)
+                .WithProtocolVersion(MqttProtocolVersion.V311)
+                .WithCleanSession()
+                .WithKeepAlivePeriod(TimeSpan.FromSeconds(100));
+
+            //未配置账号时走匿名连接，避免把空用户名提交给 broker
+            if (string.IsNullOrEmpty(MQTTUsr) == false)
             {
-                ClientId = ClientId
-                //ClientId = "shop1002"
-            };
-            options.ChannelOptions = new MqttClientTcpOptions()
-            {
-                Server = MQTTerver,
-                Port = MQTTPort
-            };
-            options.Credentials = new MqttClientCredentials()
-            {
-                Username = MQTTUsr,
-                Password = System.Text.Encoding.UTF8.GetBytes(MQTTPsw)
-            };
-            options.CleanSession = true;
-            options.KeepAlivePeriod = TimeSpan.FromSeconds(100);
-            //options.aliv = TimeSpan.FromSeconds(10000);
-            _IMqttClientOptions = options;
-            mtqqClient = new MQTTnet.MqttFactory().CreateMqttClient();
-            mtqqClient.ApplicationMessageReceivedHandler = new MqttApplicationMessageReceivedHandlerDelegate(e=>
+                builder = builder.WithCredentials(MQTTUsr, MQTTPsw ?? "");
+            }
+
+            _options = builder.Build();
+
+            mtqqClient = new MqttFactory().CreateMqttClient();
+
+            mtqqClient.ApplicationMessageReceivedAsync += e =>
             {
                 try
                 {
-                    if (OnGetData != null)
-                    {
-                        OnGetData(this,e.ClientId,e.ApplicationMessage.Topic , Encoding.UTF8.GetString(e.ApplicationMessage.Payload));
-                    }
+                    OnGetData?.Invoke(this, e.ClientId, e.ApplicationMessage.Topic,
+                        Encoding.UTF8.GetString(e.ApplicationMessage.PayloadSegment));
                 }
-                catch(Exception ex)
+                catch
                 {
+                }
+                return Task.CompletedTask;
+            };
 
-                }
-            });
-            mtqqClient.ConnectedHandler = new MqttClientConnectedHandlerDelegate(async e =>
+            mtqqClient.ConnectedAsync += async e =>
             {
-                for (int i = 0; i <= Topic.GetUpperBound(0); i++)
+                if (Topic == null)
                 {
-                    await mtqqClient.SubscribeAsync(new TopicFilter { Topic = Topic[i], QualityOfServiceLevel = MqttQualityOfServiceLevel.ExactlyOnce });
+                    return;
                 }
-            });
-            mtqqClient.DisconnectedHandler = new MqttClientDisconnectedHandlerDelegate(async e =>
-            {
-                if (IsRun == true)
+                foreach (string t in Topic)
                 {
-                    await Task.Delay(TimeSpan.FromSeconds(5));
-                    try
+                    if (string.IsNullOrWhiteSpace(t) == false)
                     {
-                        Connect();
+                        await SafeSubscribeAsync(t);
                     }
-                    catch
-                    {
+                }
+            };
 
-                    }
+            mtqqClient.DisconnectedAsync += async e =>
+            {
+                if (IsRun == false)
+                {
+                    return;
                 }
-            });
+                await Task.Delay(TimeSpan.FromSeconds(5));
+                try
+                {
+                    await ConnectAsync();
+                }
+                catch
+                {
+                }
+            };
         }
 
-        public void Connect()
+        private async Task SafeSubscribeAsync(string topic)
         {
-            mtqqClient.ConnectAsync(_IMqttClientOptions);
-        }
-
-        public async void Disconnect()
-        {
-            if (mtqqClient.IsConnected == true)
+            try
             {
-                IsRun = false;
-                await mtqqClient.DisconnectAsync();
+                await mtqqClient.SubscribeAsync(topic, MqttQualityOfServiceLevel.ExactlyOnce);
+            }
+            catch
+            {
             }
         }
 
+        /// <summary>
+        /// 连接（不阻塞调用方，异常在内部处理，避免未观察的任务异常）
+        /// </summary>
+        public void Connect()
+        {
+            _ = ConnectSafeAsync();
+        }
+
+        private async Task ConnectSafeAsync()
+        {
+            try
+            {
+                await ConnectAsync();
+            }
+            catch
+            {
+            }
+        }
+
+        public async Task ConnectAsync()
+        {
+            if (mtqqClient.IsConnected == false)
+            {
+                await mtqqClient.ConnectAsync(_options);
+            }
+        }
+
+        public async Task DisconnectAsync()
+        {
+            IsRun = false;
+            if (mtqqClient.IsConnected == true)
+            {
+                try
+                {
+                    await mtqqClient.DisconnectAsync();
+                }
+                catch
+                {
+                }
+            }
+        }
+
+        /// <summary>
+        /// 断开连接（兼容原有同步调用方式，异常已内部处理）
+        /// </summary>
+        public void Disconnect()
+        {
+            try
+            {
+                DisconnectAsync().GetAwaiter().GetResult();
+            }
+            catch
+            {
+            }
+        }
 
         public void SubTopic(string[] topic)
         {
@@ -117,44 +171,61 @@ namespace BetterIOT.Service.Base
         }
 
         /// <summary>
-        /// 发送信息
+        /// 发送信息（可等待，失败时尝试重连）
         /// </summary>
-        public void SendMessage(string Message,string SendTopic)
+        public async Task SendMessageAsync(string Message, string SendTopic)
         {
             try
             {
-                var message = new MqttApplicationMessage
+                var message = new MqttApplicationMessageBuilder()
+                    .WithTopic(SendTopic)
+                    .WithPayload(Encoding.UTF8.GetBytes(Message))
+                    .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.ExactlyOnce)
+                    .Build();
+                MqttClientPublishResult r = await mtqqClient.PublishAsync(message);
+                if (r.IsSuccess == false)
                 {
-                    Topic = SendTopic,// + "/" + MyClientID,
-                    Payload = Encoding.UTF8.GetBytes(Message),
-                    QualityOfServiceLevel = MQTTnet.Protocol.MqttQualityOfServiceLevel.ExactlyOnce
-                };
-                mtqqClient.PublishAsync(message);
+                    Connect();
+                    return;
+                }
                 SendTime = DateTime.Now;
             }
-            catch(Exception ex)
+            catch
             {
                 Connect();
             }
         }
+
         /// <summary>
-        /// 发送信息
+        /// 发送信息（兼容原有同步调用方式，不阻塞调用方）
+        /// </summary>
+        public void SendMessage(string Message, string SendTopic)
+        {
+            _ = SendMessageAsync(Message, SendTopic);
+        }
+
+        /// <summary>
+        /// 发送信息，返回是否投递成功
         /// </summary>
         public bool SendMessageTB(string Message, string SendTopic)
         {
             try
             {
-                var message = new MqttApplicationMessage
+                var message = new MqttApplicationMessageBuilder()
+                    .WithTopic(SendTopic)
+                    .WithPayload(Encoding.UTF8.GetBytes(Message))
+                    .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.ExactlyOnce)
+                    .Build();
+                //QoS2 必须等待 PUBREC/PUBCOMP 完成，否则无法判断发送是否成功
+                MqttClientPublishResult r = mtqqClient.PublishAsync(message).GetAwaiter().GetResult();
+                if (r.IsSuccess == false)
                 {
-                    Topic = SendTopic,// + "/" + MyClientID,
-                    Payload = Encoding.UTF8.GetBytes(Message),
-                    QualityOfServiceLevel = MQTTnet.Protocol.MqttQualityOfServiceLevel.ExactlyOnce
-                };
-                mtqqClient.PublishAsync(message);
+                    return false;
+                }
                 SendTime = DateTime.Now;
                 return true;
             }
-            catch (Exception ex)
+            catch
             {
                 return false;
             }

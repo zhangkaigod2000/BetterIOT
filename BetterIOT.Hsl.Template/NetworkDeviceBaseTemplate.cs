@@ -1,100 +1,108 @@
 ﻿using BetterIOT.Common;
 using BetterIOT.Common.Base;
-using BetterIOT.Common.Bus;
+using HslCommunication;
 using HslCommunication.Core;
-using HslCommunication.Core.Net;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text.Json;
 
 namespace BetterIOT.Hsl.Template
 {
-    public abstract class NetworkDeviceBaseTemplate<T> where T : NetworkDeviceConfigBase
+    /// <summary>
+    /// 基于 HslCommunication 的网络设备驱动模板。
+    ///
+    /// 采集循环、连接失败重试、采集异常后重新建立链路、可取消的周期等待、配置文件解析保护
+    /// 统一由 <see cref="IDrive{T}"/> 提供，这里只实现与读写设备相关的部分。
+    /// 之前模板自己写了一份循环：设备掉线后不会重连、停机要等满一个周期、读取失败还会把默认值当数据上报。
+    /// </summary>
+    public abstract class NetworkDeviceBaseTemplate<T> : IDrive<T> where T : NetworkDeviceConfigBase
     {
-        BusClient bus;
-        private bool ISRun = false;
-        protected T DriveConfig;
         protected IReadWriteNet NetworkDevice = null;
-        public void Start(string ConfigFilePath)
-        {
-            string strConfig = System.IO.File.ReadAllText(ConfigFilePath);
-            T config = JsonSerializer.Deserialize<T>(strConfig);
-            DriveConfig = config;
-            DeviceConn(config);
-            bus = new BusClient();
-            this.bus.Subscribe(BusOption.CMD_INPUT);
-            this.bus.OnReceived += Bus_OnReceived;
-            ISRun = true;
-            while (ISRun)
-            {
-                IEnumerable<IOTData> iOTs = GetData();
-                if (iOTs != null)
-                {
-                    if (iOTs.Count() > 0)
-                    {
-                        bus.Publish(BusOption.DATA_OUTPUT, JsonSerializer.Serialize(iOTs));
-                    }
-                }
-                System.Threading.Thread.Sleep(config.CycleTime);
-            }
-            DeviceDiscnn();
-        }
-
-        /// <summary>
-        /// 开始设备通讯
-        /// </summary>
-        public abstract void DeviceConn(T config);
 
         /// <summary>
         /// 采集数据的方法
         /// </summary>
-        /// <returns></returns>
-        public IEnumerable<IOTData> GetData()
+        public override IEnumerable<IOTData> GetData()
         {
             List<IOTData> iOTs = new List<IOTData>();
 
+            if (DriveConfig == null || DriveConfig.Results == null)
+            {
+                Console.WriteLine($"[{DriveConfig?.DriveCode}] 配置中没有 Results 点位列表，本轮不采集");
+                return iOTs;
+            }
+
             foreach (NetworkDeviceResult result in DriveConfig.Results)
             {
+                if (result == null || string.IsNullOrEmpty(result.DB))
+                {
+                    continue;
+                }
+
                 try
                 {
                     string sResult;
-                    switch (result.DataType.ToUpper())
+                    OperateResult read;
+                    string dataType = string.IsNullOrEmpty(result.DataType) ? "" : result.DataType.ToUpper();
+                    //Format 为空时按默认格式输出，避免 ToString(null) 抛异常
+                    string format = string.IsNullOrEmpty(result.Format) ? null : result.Format;
+
+                    switch (dataType)
                     {
                         case "BOOL":
-                            sResult = NetworkDevice.ReadBool(result.DB).Content.ToString();
+                            read = NetworkDevice.ReadBool(result.DB);
+                            sResult = ((OperateResult<bool>)read).Content.ToString();
                             break;
                         case "STRING":
-                            sResult = NetworkDevice.ReadString(result.DB, Convert.ToUInt16(result.Len)).Content;
+                            int len = result.Len <= 0 ? 1 : result.Len;
+                            read = NetworkDevice.ReadString(result.DB, Convert.ToUInt16(len));
+                            sResult = ((OperateResult<string>)read).Content;
                             break;
                         case "INT":
-                            sResult = NetworkDevice.ReadInt32(result.DB).Content.ToString();
+                            read = NetworkDevice.ReadInt32(result.DB);
+                            sResult = ((OperateResult<int>)read).Content.ToString();
                             break;
                         case "FLOAT":
-                            sResult = NetworkDevice.ReadFloat(result.DB).Content.ToString(result.Format);
+                            read = NetworkDevice.ReadFloat(result.DB);
+                            sResult = FormatNumber(((OperateResult<float>)read).Content, format);
                             break;
                         case "DOUBLE":
-                            sResult = NetworkDevice.ReadDouble(result.DB).Content.ToString(result.Format);
+                            read = NetworkDevice.ReadDouble(result.DB);
+                            sResult = FormatNumber(((OperateResult<double>)read).Content, format);
                             break;
                         case "SHORT":
-                            sResult = NetworkDevice.ReadInt16(result.DB).Content.ToString();
+                            read = NetworkDevice.ReadInt16(result.DB);
+                            sResult = ((OperateResult<short>)read).Content.ToString();
                             break;
                         case "USHORT":
-                            sResult = NetworkDevice.ReadUInt16(result.DB).Content.ToString();
+                            read = NetworkDevice.ReadUInt16(result.DB);
+                            sResult = ((OperateResult<ushort>)read).Content.ToString();
                             break;
                         case "UINT":
-                            sResult = NetworkDevice.ReadUInt32(result.DB).Content.ToString();
+                            read = NetworkDevice.ReadUInt32(result.DB);
+                            sResult = ((OperateResult<uint>)read).Content.ToString();
                             break;
                         case "LONG":
-                            sResult = NetworkDevice.ReadInt64(result.DB).Content.ToString();
+                            read = NetworkDevice.ReadInt64(result.DB);
+                            sResult = ((OperateResult<long>)read).Content.ToString();
                             break;
                         case "ULONG":
-                            sResult = NetworkDevice.ReadUInt64(result.DB).Content.ToString();
+                            read = NetworkDevice.ReadUInt64(result.DB);
+                            sResult = ((OperateResult<ulong>)read).Content.ToString();
                             break;
                         default:
-                            sResult = NetworkDevice.ReadString(result.DB, 1).Content;
+                            read = NetworkDevice.ReadString(result.DB, 1);
+                            sResult = ((OperateResult<string>)read).Content;
                             break;
                     }
+
+                    //读取失败时 HslCommunication 返回的是默认值（0 或空串），
+                    //不判断 IsSuccess 就会把"读不到"当成真实数据上报
+                    if (read.IsSuccess == false)
+                    {
+                        Console.WriteLine($"[{DriveConfig.DriveCode}] 读取 {result.DB} 失败: {read.ErrorCode} {read.Message}");
+                        continue;
+                    }
+
                     iOTs.Add(new IOTData
                     {
                         DataCode = result.Address,
@@ -108,26 +116,25 @@ namespace BetterIOT.Hsl.Template
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine(ex.ToString());
+                    Console.WriteLine($"[{DriveConfig.DriveCode}] 点位 {result.DB} 处理异常: {ex.Message}");
                 }
             }
             return iOTs;
         }
-        /// <summary>
-        /// 设备断开连接
-        /// </summary>
-        public abstract void DeviceDiscnn();
 
-        private void Bus_OnReceived(object sender, BusEventArgs e)
+        static string FormatNumber(double value, string format)
         {
-            if (e.Topic == BusOption.CMD_INPUT)
+            if (string.IsNullOrEmpty(format))
             {
-                //接收到了控制命令
-                DriveControl Ctrl = JsonSerializer.Deserialize<DriveControl>(e.Message);
-                if (Ctrl.Cmd == DriveControl.CMD_SHUTDOWN)
-                {
-                    ISRun = false;
-                }
+                return value.ToString();
+            }
+            try
+            {
+                return value.ToString(format);
+            }
+            catch
+            {
+                return value.ToString();
             }
         }
     }

@@ -9,6 +9,7 @@ namespace BetterIOT.Common.Bus
     {
         private readonly PublisherSocket _pusSocket;
         private readonly SubscriberSocket _subSocket;
+        private volatile bool _disposed = false;
 
         public event EventHandler<BusEventArgs> OnReceived;
 
@@ -22,12 +23,23 @@ namespace BetterIOT.Common.Bus
 
             Task.Run(() =>
             {
-                while (true)
+                while (!_disposed)
                 {
-                    string topicReceived = _subSocket.ReceiveFrameString();
-                    string messageReceived = _subSocket.ReceiveFrameString();
+                    try
+                    {
+                        string topicReceived = _subSocket.ReceiveFrameString();
+                        string messageReceived = _subSocket.ReceiveFrameString();
 
-                    this.OnReceived?.Invoke(this, new BusEventArgs { Topic = topicReceived, Message = messageReceived });
+                        this.OnReceived?.Invoke(this, new BusEventArgs { Topic = topicReceived, Message = messageReceived });
+                    }
+                    catch (Exception)
+                    {
+                        //订阅者处理一条消息失败，不能让接收线程退出，否则这个客户端后续再也收不到数据
+                        if (_disposed)
+                        {
+                            break;
+                        }
+                    }
                 }
             });
         }
@@ -48,6 +60,7 @@ namespace BetterIOT.Common.Bus
 
         public void Dispose()
         {
+            _disposed = true;
             this._subSocket?.Dispose();
             this._pusSocket?.Dispose();
         }

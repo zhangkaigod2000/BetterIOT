@@ -1,0 +1,21 @@
+{
+  "DriveCode": "S7TEST01",
+  "DriveType": "Siemens_PLC_S7Net",
+  "ReMark": "离线故障隔离测试：网络中无真实 PLC，验证单个驱动失败不影响整体",
+  "CycleTime": 5000,
+  "IP": "192.168.3.250",
+  "Port": 102,
+  "PLCModel": "S1500",
+  "Results": [
+    {
+      "Name": "炉温",
+      "DB": "DB1",
+      "Start": "0",
+      "Len": 4,
+      "DataType": "FLOAT",
+      "Format": "F2",
+      "Address": "DB1.0",
+      "Unit": "C"
+    }
+  ]
+}

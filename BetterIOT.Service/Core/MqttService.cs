@@ -2,12 +2,10 @@
 using BetterIOT.Common.Bus;
 using BetterIOT.Service.Base;
 using BetterIOT.Service.LocalDB;
-using LiteDB;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -16,28 +14,50 @@ namespace BetterIOT.Service.Core
     public class MqttService : BackgroundService
     {
         private readonly ILogger<MqttService> logger;
+        private readonly IotDb db;
         MQTTTranData mQTTTran;
         private readonly BusClient bus;
-        const string DBFile = "iot.db";
+
+        /// <summary>
+        /// 单次上报的最大条数。长期断网后恢复时，一次性把全部缓存发出去会产生超大报文并占用大量内存。
+        /// </summary>
+        const int MaxBatch = 500;
+
+        /// <summary>
+        /// 上报周期
+        /// </summary>
+        const int SendIntervalMs = 1000;
+
         /// <summary>
         /// 线程取消
         /// </summary>
         CancellationToken _CancellationToken;
-        public MqttService(ILogger<MqttService> logger)
+
+        public MqttService(ILogger<MqttService> logger, IotDb db)
         {
             this.logger = logger;
-            mQTTTran = new MQTTTranData(Program.configInfo.ClientId, Program.configInfo.MQTTerver, Program.configInfo.MQTTPort, Program.configInfo.MQTTUsr, Program.configInfo.MQTTPsw);
-            mQTTTran.OnGetData += MQTTTran_OnGetData;
-            mQTTTran.SubTopic(new string[] { "" });
-            mQTTTran.Connect();
+            this.db = db;
             this.bus = new BusClient();
             this.bus.Subscribe(BusOption.CONFIG_CHANGE);
             this.bus.OnReceived += Bus_OnReceived;
+
+            if (Program.configInfo.MQTTEnable == false)
+            {
+                this.logger.LogWarning("MQTT 未启用（Config.json 中 MQTTEnable=false），跳过 MQTT 上报");
+                return;
+            }
+
+            mQTTTran = new MQTTTranData(Program.configInfo.ClientId, Program.configInfo.MQTTerver, Program.configInfo.MQTTPort, Program.configInfo.MQTTUsr, Program.configInfo.MQTTPsw);
+            mQTTTran.OnGetData += MQTTTran_OnGetData;
+            mQTTTran.SubTopic(new string[] { Program.configInfo.Topic_IOTDATA });
+            mQTTTran.Connect();
         }
+
         private void Bus_OnReceived(object sender, BusEventArgs e)
         {
 
         }
+
         private static void MQTTTran_OnGetData(object sender, string ClientId, string topic, string e)
         {
 
@@ -47,29 +67,32 @@ namespace BetterIOT.Service.Core
         {
             while (!_CancellationToken.IsCancellationRequested)
             {
+                int pending = 0;
                 try
                 {
-                    lock (Program.lockdb)
+                    List<IOTData> rows;
+                    lock (IotDb.SyncRoot)
                     {
-                        using (var db = new LiteDatabase(DBFile))
+                        rows = db.TakeUnsent(MaxBatch);
+                        pending = (int)db.CountUnsent();
+                    }
+
+                    if (rows.Count > 0)
+                    {
+                        bool sendok = mQTTTran.SendMessageTB(System.Text.Json.JsonSerializer.Serialize(rows), Program.configInfo.Topic_IOTDATA);
+                        if (sendok == true)
                         {
-                            var col = db.GetCollection<IOTData>(typeof(IOTData).ToString());
-                            IEnumerable<IOTData> iOTs = col.Find(x => x.Sended == false);
-                            bool sendok = mQTTTran.SendMessageTB(System.Text.Json.JsonSerializer.Serialize(iOTs), Program.configInfo.Topic_IOTDATA);
-                            if (sendok == true)
+                            //发送成功，批量标记已发送
+                            lock (IotDb.SyncRoot)
                             {
-                                //发送成功,改变数据状态
-                                foreach (IOTData iot in iOTs)
-                                {
-                                    iot.Sended = true;
-                                    col.Update(iot);
-                                }
+                                db.MarkSended(rows);
                             }
-                            else
-                            {
-                                //发送失败
-                                mQTTTran.Connect();
-                            }
+                            logger.LogInformation($"MQTT 已上报 {rows.Count} 条数据 → {Program.configInfo.Topic_IOTDATA}");
+                        }
+                        else
+                        {
+                            //发送失败
+                            mQTTTran.Connect();
                         }
                     }
                 }
@@ -77,21 +100,28 @@ namespace BetterIOT.Service.Core
                 {
                     logger.LogError(ex.ToString());
                 }
-                System.Threading.Thread.Sleep(1000);
+
+                //缓存还有剩余时立即继续投递，不用按周期空等
+                if (pending > MaxBatch)
+                {
+                    continue;
+                }
+
+                _CancellationToken.WaitHandle.WaitOne(SendIntervalMs);
             }
         }
 
         protected override Task ExecuteAsync(CancellationToken stoppingToken)
         {
             _CancellationToken = stoppingToken;
-            return Task.Factory.StartNew(SendData);
+            return Task.Run(SendData, stoppingToken);
         }
 
         public override void Dispose()
         {
             base.Dispose();
             this.bus?.Dispose();
-            mQTTTran.Disconnect();
+            mQTTTran?.Disconnect();
         }
     }
 }

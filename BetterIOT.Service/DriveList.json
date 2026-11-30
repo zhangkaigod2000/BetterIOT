@@ -125,7 +125,7 @@
     "DriveType": "LSIS_PLC_XGB_FastEnet",
     "Remark": "LSIS XGB Fast Enet",
     "Version": "1.0.1",
-    "DrivePath": "LSIS.PLC.XGB_FastEnet",
+    "DrivePath": "LSIS.PLC.XGBFastEnet",
     "DriveStartFile": "Drive.LSIS.PLC.XGB_FastEnet.dll",
     "ConfigClassName": "XGBFastEnetConfig"
   },
@@ -265,7 +265,7 @@
     "DriveType": "Mitsubishi_PLC_MelsecMcAsciiNet",
     "Remark": "Mitsubishi(三菱) PLC MelsecMcAsciiNet",
     "Version": "1.0.1",
-    "DrivePath": "Mitsubishi.PLC.MelsecMcAsciiNe",
+    "DrivePath": "Mitsubishi.PLC.MelsecMcAsciiNet",
     "DriveStartFile": "Drive.Mitsubishi.PLC.MelsecMcAsciiNe.dll",
     "ConfigClassName": "MelsecMcAsciiNetConfig"
   },
@@ -276,7 +276,7 @@
     "Remark": "Mitsubishi(三菱) PLC MelsecR Binary",
     "Version": "1.0.1",
     "DrivePath": "Mitsubishi.PLC.MelsecR_Binary",
-    "DriveStartFile": "Drive.Mitsubishi.PLC.MelsecMcAsciiNe.dll",
+    "DriveStartFile": "Drive.Mitsubishi.PLC.MelsecR_Binary.dll",
     "ConfigClassName": "MelsecRBinaryConfig"
   },
   {
@@ -375,7 +375,7 @@
     "DriveType": "Siemens_PLC_FetchWrite",
     "Remark": "Siemens(西门子)PLC FetchWrite",
     "Version": "1.0.1",
-    "DrivePath": "Siemens.PLC.FetchWrite",
+    "DrivePath": "Siemens.FetchWrite",
     "DriveStartFile": "Drive.Siemens.PLC.FetchWrite.dll",
     "ConfigClassName": "SiemensFetchWriteConfig"
   },
@@ -428,5 +428,25 @@
     "DrivePath": "Siemens.PLC.OPCUA",
     "DriveStartFile": "Drive.Siemens.PLC.OPCUA.dll",
     "ConfigClassName": "OPCUAConfig"
+  },
+  {
+    "DriveBrand": "Haas(哈斯)",
+    "DriveName": "Haas(哈斯) CNC 串口",
+    "DriveType": "Haas_CNC_Serial",
+    "Remark": "Haas 数控系统串口协议采集",
+    "Version": "1.0.1",
+    "DrivePath": "Haas.CNC.Serial",
+    "DriveStartFile": "Drive.Haas.CNC.Serial.dll",
+    "ConfigClassName": "HaasCncConfig"
+  },
+  {
+    "DriveBrand": "Internal",
+    "DriveName": "模拟测试驱动",
+    "DriveType": "TestSimulator",
+    "Remark": "无真实设备时用于验证采集→总线→落库→MQTT 全链路",
+    "Version": "1.0.1",
+    "DrivePath": "TestDrive",
+    "DriveStartFile": "TestDrive.dll",
+    "ConfigClassName": "ConfigBase"
   }
 ]

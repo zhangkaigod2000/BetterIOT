@@ -1,0 +1,862 @@
+{
+ "total": 50000,
+ "kinds": {
+  "ui.render": {
+   "count": 3420,
+   "modules": {
+    "overview": 2682,
+    "devices": 112,
+    "points": 320,
+    "drives": 90,
+    "settings": 60,
+    "data": 156
+   },
+   "argKeys": {
+    "scenario": 2682,
+    "expect": 2682,
+    "code": 432,
+    "column": 112,
+    "kind": 320,
+    "round": 1915,
+    "type": 90,
+    "page": 120,
+    "level": 36
+   },
+   "sample": {
+    "id": "BP-000001",
+    "module": "overview",
+    "type": "ui",
+    "kind": "ui.render",
+    "page": "/overview",
+    "pageName": "总览",
+    "goal": "验证总览在场景 #1 下渲染 KPI「在线驱动 / 已配置」",
+    "path": "打开 总览（#/overview）→ 注入运行场景 #1（MQTT=true, Influx=true, UDP=true, 待上报=0, 无心跳驱动=0） → 断言 data-kpi=\"在线驱动 / 已配置\" 的数值为 8 / 8",
+    "args": {
+     "scenario": {
+      "scenario": {
+       "mqtt": true,
+       "influx": true,
+       "udp": true,
+       "pending": 0,
+       "silent": 0
+      },
+      "runningDrives": [
+       "S7TEST01",
+       "SIM001",
+       "TEST-MODBUS-07",
+       "TEST-METER-A1",
+       "TEST-CNC-HAAS",
+       "TEST-WELD-MEL",
+       "TEST-PRESS-OMR",
+       "TEST-FIRE-GBX"
+      ],
+      "online": [
+       "S7TEST01",
+       "SIM001",
+       "TEST-MODBUS-07",
+       "TEST-METER-A1",
+       "TEST-CNC-HAAS",
+       "TEST-WELD-MEL",
+       "TEST-PRESS-OMR",
+       "TEST-FIRE-GBX"
+      ]
+     },
+     "expect": {
+      "kpi": "online",
+      "value": "8 / 8"
+     }
+    }
+   }
+  },
+  "ui.navigate": {
+   "count": 298,
+   "modules": {
+    "overview": 298
+   },
+   "argKeys": {
+    "scenario": 298,
+    "expect": 298,
+    "round": 154
+   },
+   "sample": {
+    "id": "BP-000019",
+    "module": "overview",
+    "type": "ui",
+    "kind": "ui.navigate",
+    "page": "/overview",
+    "pageName": "总览",
+    "goal": "验证总览「设备管理」跳转在场景 #1 下可用",
+    "path": "打开 总览（#/overview）→ 注入运行场景 #1（MQTT=true, Influx=true, UDP=true, 待上报=0, 无心跳驱动=0） → 点击 data-test=\"goto-devices\" → 断言路由到 /devices",
+    "args": {
+     "scenario": {
+      "scenario": {
+       "mqtt": true,
+       "influx": true,
+       "udp": true,
+       "pending": 0,
+       "silent": 0
+      },
+      "runningDrives": [
+       "S7TEST01",
+       "SIM001",
+       "TEST-MODBUS-07",
+       "TEST-METER-A1",
+       "TEST-CNC-HAAS",
+       "TEST-WELD-MEL",
+       "TEST-PRESS-OMR",
+       "TEST-FIRE-GBX"
+      ],
+      "online": [
+       "S7TEST01",
+       "SIM001",
+       "TEST-MODBUS-07",
+       "TEST-METER-A1",
+       "TEST-CNC-HAAS",
+       "TEST-WELD-MEL",
+       "TEST-PRESS-OMR",
+       "TEST-FIRE-GBX"
+      ]
+     },
+     "expect": {
+      "to": "/devices"
+     }
+    }
+   }
+  },
+  "ui.search": {
+   "count": 4468,
+   "modules": {
+    "devices": 1448,
+    "drives": 2700,
+    "data": 320
+   },
+   "argKeys": {
+    "keyword": 4468,
+    "filter": 1448,
+    "type": 2700,
+    "code": 320,
+    "round": 2234
+   },
+   "sample": {
+    "id": "BP-001497",
+    "module": "devices",
+    "type": "ui",
+    "kind": "ui.search",
+    "page": "/devices",
+    "pageName": "设备管理",
+    "goal": "验证设备列表搜索「S7TEST01」在筛选「all」下的结果一致性",
+    "path": "打开 设备管理 → 在 data-test=\"search\" 输入「S7TEST01」→ 点击 data-test=\"filter-all\" → 断言可见行数与后端数据一致（无匹配时显示 data-test=\"empty-state\"）",
+    "args": {
+     "keyword": "S7TEST01",
+     "filter": "all"
+    }
+   }
+  },
+  "ui.filter": {
+   "count": 66,
+   "modules": {
+    "devices": 64,
+    "drives": 2
+   },
+   "argKeys": {
+    "code": 64,
+    "filter": 64,
+    "clear": 2,
+    "round": 33
+   },
+   "sample": {
+    "id": "BP-002213",
+    "module": "devices",
+    "type": "ui",
+    "kind": "ui.filter",
+    "page": "/devices",
+    "pageName": "设备管理",
+    "goal": "验证设备列表状态筛选「all」对设备 S7TEST01 的可见性",
+    "path": "打开 设备管理 → 点击 data-test=\"filter-all\" → 断言 data-code=\"S7TEST01\" 行出现或被隐藏",
+    "args": {
+     "code": "S7TEST01",
+     "filter": "all"
+    }
+   }
+  },
+  "ui.rowAction": {
+   "count": 170,
+   "modules": {
+    "devices": 80,
+    "drives": 90
+   },
+   "argKeys": {
+    "code": 80,
+    "action": 170,
+    "type": 90,
+    "round": 85
+   },
+   "sample": {
+    "id": "BP-002217",
+    "module": "devices",
+    "type": "ui",
+    "kind": "ui.rowAction",
+    "page": "/devices",
+    "pageName": "设备管理",
+    "goal": "验证设备 S7TEST01 的行操作 row-edit",
+    "path": "打开 设备管理 → 定位 data-code=\"S7TEST01\" → 点击 data-test=\"row-edit\" → 断言出现抽屉/弹窗或发出对应请求",
+    "args": {
+     "code": "S7TEST01",
+     "action": "row-edit"
+    }
+   }
+  },
+  "ui.drawerClose": {
+   "count": 48,
+   "modules": {
+    "devices": 48
+   },
+   "argKeys": {
+    "code": 48,
+    "how": 48,
+    "round": 24
+   },
+   "sample": {
+    "id": "BP-002222",
+    "module": "devices",
+    "type": "ui",
+    "kind": "ui.drawerClose",
+    "page": "/devices",
+    "pageName": "设备管理",
+    "goal": "验证编辑设备 S7TEST01 的抽屉可通过 close 关闭且不写入配置",
+    "path": "打开 设备管理 → 点击 data-test=\"row-edit\" data-code=\"S7TEST01\" → 断言 data-test=\"device-drawer\" 打开并回填 DriveType=Siemens_PLC_S7Net、CycleTime=5000 → 通过 close 关闭 → 断言未发出 PUT /api/devices/S7TEST01",
+    "args": {
+     "code": "S7TEST01",
+     "how": "close"
+    }
+   }
+  },
+  "ui.formFill": {
+   "count": 15012,
+   "modules": {
+    "devices": 14726,
+    "settings": 286
+   },
+   "argKeys": {
+    "fields": 15012,
+    "expectOk": 14726,
+    "expectErrors": 14726,
+    "round": 7506
+   },
+   "sample": {
+    "id": "BP-002309",
+    "module": "devices",
+    "type": "ui",
+    "kind": "ui.formFill",
+    "page": "/devices",
+    "pageName": "设备管理",
+    "goal": "验证新增设备表单对编号「S7TEST01」+ 周期「0」+ 协议「AllenBradley_PLC_Logix_Tcp」的校验结论",
+    "path": "打开 设备管理 → 点击 data-test=\"add-device\" → 填 data-field=\"DriveCode\"=S7TEST01、data-field=\"CycleTime\"=0、选择 data-field=\"DriveType\"=AllenBradley_PLC_Logix_Tcp、conn.IP=192.168.3.20、conn.Port=102 → 断言标红字段与预期一致",
+    "args": {
+     "fields": {
+      "DriveCode": "S7TEST01",
+      "CycleTime": 0,
+      "DriveType": "AllenBradley_PLC_Logix_Tcp",
+      "conn.IP": "192.168.3.20",
+      "conn.Port": "102"
+     },
+     "expectOk": false,
+     "expectErrors": [
+      "CycleTime"
+     ]
+    }
+   }
+  },
+  "ui.formSave": {
+   "count": 476,
+   "modules": {
+    "devices": 160,
+    "points": 160,
+    "settings": 156
+   },
+   "argKeys": {
+    "code": 320,
+    "remark": 160,
+    "expectOk": 160,
+    "kind": 160,
+    "round": 318,
+    "fields": 96,
+    "reset": 60
+   },
+   "sample": {
+    "id": "BP-009672",
+    "module": "devices",
+    "type": "ui",
+    "kind": "ui.formSave",
+    "page": "/devices",
+    "pageName": "设备管理",
+    "goal": "验证保存设备 S7TEST01 的第 1 组描述文本后配置写入成功",
+    "path": "打开 设备管理 → 点击 data-test=\"row-edit\" data-code=\"S7TEST01\" → 修改 data-field=\"ReMark\" 为第 1 组文本 → 点击 data-test=\"save-device\" → 断言发出 PUT /api/devices/S7TEST01 且出现成功 toast（提示驱动已自动重启）",
+    "args": {
+     "code": "S7TEST01",
+     "remark": "离线故障隔离测试：网络中无真实 PLC，验证单个驱动失败不影响整体 备注1",
+     "expectOk": true
+    }
+   }
+  },
+  "ui.confirm": {
+   "count": 48,
+   "modules": {
+    "devices": 48
+   },
+   "argKeys": {
+    "code": 48,
+    "action": 48,
+    "round": 24
+   },
+   "sample": {
+    "id": "BP-009752",
+    "module": "devices",
+    "type": "ui",
+    "kind": "ui.confirm",
+    "page": "/devices",
+    "pageName": "设备管理",
+    "goal": "验证删除设备 S7TEST01 的确认弹窗（ok）",
+    "path": "打开 设备管理 → 点击 data-test=\"row-delete\" data-code=\"S7TEST01\" → 断言出现 data-test=\"confirm-dialog\" → 点击 data-test=\"confirm-ok\" → 断言发出 DELETE 请求并刷新列表",
+    "args": {
+     "code": "S7TEST01",
+     "action": "ok"
+    }
+   }
+  },
+  "ui.selectDevice": {
+   "count": 144,
+   "modules": {
+    "points": 144
+   },
+   "argKeys": {
+    "code": 16,
+    "kind": 144,
+    "cols": 16,
+    "from": 128,
+    "to": 128,
+    "round": 72
+   },
+   "sample": {
+    "id": "BP-009784",
+    "module": "points",
+    "type": "ui",
+    "kind": "ui.selectDevice",
+    "page": "/points",
+    "pageName": "点位配置",
+    "goal": "验证点位页通过 ?code=S7TEST01 直接定位设备并加载其配置",
+    "path": "打开 点位配置（#/points?code=S7TEST01）→ 断言 data-test=\"device-select\" 选中 S7TEST01，表格列与 results 结构一致（8 列）",
+    "args": {
+     "code": "S7TEST01",
+     "kind": "results",
+     "cols": [
+      "Name",
+      "DB",
+      "Start",
+      "Len",
+      "DataType",
+      "Format",
+      "Address",
+      "Unit"
+     ]
+    }
+   }
+  },
+  "ui.pointEdit": {
+   "count": 1490,
+   "modules": {
+    "points": 1490
+   },
+   "argKeys": {
+    "code": 1490,
+    "kind": 1490,
+    "col": 1362,
+    "value": 1362,
+    "index": 1490,
+    "action": 128,
+    "point": 128,
+    "round": 745
+   },
+   "sample": {
+    "id": "BP-009785",
+    "module": "points",
+    "type": "ui",
+    "kind": "ui.pointEdit",
+    "page": "/points",
+    "pageName": "点位配置",
+    "goal": "验证设备 S7TEST01 的点位列「Name」写入「\"点位A\"」后的校验与保存结果",
+    "path": "打开 点位配置 → 定位 S7TEST01 → 点击 data-test=\"add-point\" → 在编辑行填 Name=\"点位A\" 与其余必填项 → 点击 data-test=\"row-save\" → 断言校验结论与行状态",
+    "args": {
+     "code": "S7TEST01",
+     "kind": "results",
+     "col": "Name",
+     "value": "点位A",
+     "index": "new"
+    }
+   }
+  },
+  "ui.copyJson": {
+   "count": 16,
+   "modules": {
+    "points": 16
+   },
+   "argKeys": {
+    "code": 16,
+    "round": 8
+   },
+   "sample": {
+    "id": "BP-009940",
+    "module": "points",
+    "type": "ui",
+    "kind": "ui.copyJson",
+    "page": "/points",
+    "pageName": "点位配置",
+    "goal": "验证设备 S7TEST01 的 JSON 复制按钮",
+    "path": "打开 点位配置 → 定位 S7TEST01 → 点击 data-test=\"copy-json\" → 断言出现复制成功 toast",
+    "args": {
+     "code": "S7TEST01"
+    }
+   }
+  },
+  "ui.brandFilter": {
+   "count": 72,
+   "modules": {
+    "drives": 72
+   },
+   "argKeys": {
+    "brand": 72,
+    "round": 36
+   },
+   "sample": {
+    "id": "BP-012289",
+    "module": "drives",
+    "type": "ui",
+    "kind": "ui.brandFilter",
+    "page": "/drives",
+    "pageName": "驱动与协议库",
+    "goal": "验证按品牌「AllenBradley」筛选驱动（第 1 次）",
+    "path": "打开 驱动与协议库 → 在 data-test=\"brand-select\" 选择「AllenBradley」→ 断言只出现 data-brand=\"AllenBradley\" 的分组且数量与 DriveList.json 一致",
+    "args": {
+     "brand": "AllenBradley"
+    }
+   }
+  },
+  "ui.expand": {
+   "count": 24,
+   "modules": {
+    "drives": 24
+   },
+   "argKeys": {
+    "brand": 24,
+    "round": 12
+   },
+   "sample": {
+    "id": "BP-012292",
+    "module": "drives",
+    "type": "ui",
+    "kind": "ui.expand",
+    "page": "/drives",
+    "pageName": "驱动与协议库",
+    "goal": "验证品牌分组「AllenBradley」的展开与收起",
+    "path": "打开 驱动与协议库 → 点击 data-test=\"brand-group\" data-brand=\"AllenBradley\" 的 summary → 断言 open 属性切换",
+    "args": {
+     "brand": "AllenBradley"
+    }
+   }
+  },
+  "ui.toggle": {
+   "count": 16,
+   "modules": {
+    "settings": 16
+   },
+   "argKeys": {
+    "flags": 16,
+    "round": 8
+   },
+   "sample": {
+    "id": "BP-012521",
+    "module": "settings",
+    "type": "ui",
+    "kind": "ui.toggle",
+    "page": "/settings",
+    "pageName": "系统参数",
+    "goal": "验证三个服务开关组合（MQTT=true, Influx=true, UDP=true）的文案与预览同步",
+    "path": "打开 系统参数 → 依次切换 data-field=\"MQTTEnable\"/\"InfluxEnable\"/\"UdpEnable\" → 断言开关文案显示「已启用/已停用」且 data-test=\"config-preview\" 同步",
+    "args": {
+     "flags": {
+      "MQTTEnable": true,
+      "InfluxEnable": true,
+      "UdpEnable": true
+     }
+    }
+   }
+  },
+  "ui.paginate": {
+   "count": 136,
+   "modules": {
+    "data": 136
+   },
+   "argKeys": {
+    "action": 136,
+    "page": 136,
+    "round": 68
+   },
+   "sample": {
+    "id": "BP-012597",
+    "module": "data",
+    "type": "ui",
+    "kind": "ui.paginate",
+    "page": "/data",
+    "pageName": "数据与告警",
+    "goal": "验证实时数据流翻到第 1 页（next）",
+    "path": "打开 数据与告警 → 连续点击 data-test=\"next-page\" 至第 1 页 → 断言 data-test=\"page-info\" 显示正确页码且 data-test=\"data-row\" 数量不超过 15",
+    "args": {
+     "action": "next",
+     "page": 1
+    }
+   }
+  },
+  "ui.pause": {
+   "count": 24,
+   "modules": {
+    "data": 24
+   },
+   "argKeys": {
+    "round": 24
+   },
+   "sample": {
+    "id": "BP-012825",
+    "module": "data",
+    "type": "ui",
+    "kind": "ui.pause",
+    "page": "/data",
+    "pageName": "数据与告警",
+    "goal": "验证实时推送暂停/继续（第 1 轮）",
+    "path": "打开 数据与告警 → 点击 data-test=\"pause-toggle\" → 断言停止轮询；再次点击 → 断言恢复轮询",
+    "args": {
+     "round": 0
+    }
+   }
+  },
+  "ui.export": {
+   "count": 72,
+   "modules": {
+    "data": 72
+   },
+   "argKeys": {
+    "filter": 72,
+    "round": 36
+   },
+   "sample": {
+    "id": "BP-012837",
+    "module": "data",
+    "type": "ui",
+    "kind": "ui.export",
+    "page": "/data",
+    "pageName": "数据与告警",
+    "goal": "验证导出 CSV（筛选=无，第 1 轮）",
+    "path": "打开 数据与告警 → 设置筛选 → 点击 data-test=\"export-csv\" → 断言触发下载且文件名以 betteriot-data- 开头、首列为 DriveCode",
+    "args": {
+     "filter": null
+    }
+   }
+  },
+  "api.request": {
+   "count": 1500,
+   "modules": {
+    "api": 1500
+   },
+   "argKeys": {
+    "method": 1500,
+    "path": 1340,
+    "body": 746,
+    "expectStatus": 1340,
+    "expectFields": 268,
+    "expectContains": 94,
+    "patch": 378,
+    "code": 512,
+    "driveType": 160,
+    "limit": 464,
+    "search": 352,
+    "unsent": 12,
+    "level": 112,
+    "expectError": 104,
+    "bigBody": 20,
+    "round": 692
+   },
+   "sample": {
+    "module": "api",
+    "type": "api",
+    "kind": "api.request",
+    "page": "/api",
+    "pageName": "后端接口",
+    "goal": "验证 GET /api/status 的响应状态与字段（第 1 轮）",
+    "path": "调用 GET /api/status → 断言 HTTP 200 且响应包含 serverTime, mqttEnable, influxEnable, udpEnable, udpPort, runningDrives, online, cachedRows, pendingRows",
+    "args": {
+     "method": "GET",
+     "path": "/api/status",
+     "body": null,
+     "expectStatus": 200,
+     "expectFields": [
+      "serverTime",
+      "mqttEnable",
+      "influxEnable",
+      "udpEnable",
+      "udpPort",
+      "runningDrives",
+      "online",
+      "cachedRows",
+      "pendingRows"
+     ]
+    },
+    "id": "BP-026001"
+   }
+  },
+  "unit.validateDeviceForm": {
+   "count": 13184,
+   "modules": {
+    "unit": 13184
+   },
+   "argKeys": {
+    "kind": 13184,
+    "model": 13184,
+    "round": 11536
+   },
+   "sample": {
+    "module": "unit",
+    "type": "unit",
+    "kind": "unit.validateDeviceForm",
+    "page": "/unit",
+    "pageName": "前端领域逻辑",
+    "goal": "验证 validateDeviceForm 对编号「\"S7TEST01\"」+ 协议 Siemens_PLC_S7Net 的判定",
+    "path": "调用 src/domain/pointSchema.js#validateDeviceForm({DriveCode, DriveType, CycleTime:3000, conn:按协议必填}) → 断言 errors 键集合",
+    "args": {
+     "kind": "unit.validateDeviceForm",
+     "model": {
+      "DriveCode": "S7TEST01",
+      "DriveType": "Siemens_PLC_S7Net",
+      "CycleTime": 3000
+     }
+    },
+    "id": "BP-027501"
+   }
+  },
+  "unit.validatePointRow": {
+   "count": 5214,
+   "modules": {
+    "unit": 5214
+   },
+   "argKeys": {
+    "kind": 5214,
+    "pointKind": 5214,
+    "base": 5214,
+    "col": 5214,
+    "value": 5214,
+    "round": 4517
+   },
+   "sample": {
+    "module": "unit",
+    "type": "unit",
+    "kind": "unit.validatePointRow",
+    "page": "/unit",
+    "pageName": "前端领域逻辑",
+    "goal": "验证 validatePointRow 对 results 列「Name」=「\"点位A\"」的判定",
+    "path": "取设备 S7TEST01 的第 1 个点位作为基线，替换 Name 后调用 validatePointRow → 断言 errors",
+    "args": {
+     "kind": "unit.validatePointRow",
+     "pointKind": "results",
+     "base": {
+      "Name": "炉温",
+      "DB": "DB1",
+      "Start": "0",
+      "Len": 4,
+      "DataType": "FLOAT",
+      "Format": "F2",
+      "Address": "DB1.0",
+      "Unit": "C"
+     },
+     "col": "Name",
+     "value": "点位A"
+    },
+    "id": "BP-029149"
+   }
+  },
+  "unit.roundTrip": {
+   "count": 168,
+   "modules": {
+    "unit": 168
+   },
+   "argKeys": {
+    "kind": 168,
+    "raw": 168,
+    "round": 144
+   },
+   "sample": {
+    "module": "unit",
+    "type": "unit",
+    "kind": "unit.roundTrip",
+    "page": "/unit",
+    "pageName": "前端领域逻辑",
+    "goal": "验证 buildDeviceConfig → readDeviceModel 往返一致（设备 S7TEST01，第 1 次）",
+    "path": "调用 buildDeviceConfig(model) 生成 DriveConfig 结构，再用 readDeviceModel 还原 → 断言字段与点位数一致",
+    "args": {
+     "kind": "unit.roundTrip",
+     "raw": {
+      "DriveCode": "S7TEST01",
+      "DriveType": "Siemens_PLC_S7Net",
+      "ReMark": "离线故障隔离测试：网络中无真实 PLC，验证单个驱动失败不影响整体",
+      "CycleTime": 5000,
+      "points": [
+       {
+        "Name": "炉温",
+        "DB": "DB1",
+        "Start": "0",
+        "Len": 4,
+        "DataType": "FLOAT",
+        "Format": "F2",
+        "Address": "DB1.0",
+        "Unit": "C"
+       }
+      ],
+      "pointCount": 1
+     }
+    },
+    "id": "BP-029846"
+   }
+  },
+  "unit.transportOf": {
+   "count": 315,
+   "modules": {
+    "unit": 315
+   },
+   "argKeys": {
+    "kind": 315,
+    "driveType": 315,
+    "round": 270
+   },
+   "sample": {
+    "module": "unit",
+    "type": "unit",
+    "kind": "unit.transportOf",
+    "page": "/unit",
+    "pageName": "前端领域逻辑",
+    "goal": "验证 transportOf(AllenBradley_PLC_Logix_Tcp) 的接入方式归类",
+    "path": "调用 src/domain/pointSchema.js#transportOf(\"AllenBradley_PLC_Logix_Tcp\") → 断言返回 net/serial/none 且与协议语义一致",
+    "args": {
+     "kind": "unit.transportOf",
+     "driveType": "AllenBradley_PLC_Logix_Tcp"
+    },
+    "id": "BP-029870"
+   }
+  },
+  "unit.pointKindOf": {
+   "count": 315,
+   "modules": {
+    "unit": 315
+   },
+   "argKeys": {
+    "kind": 315,
+    "driveType": 315,
+    "round": 270
+   },
+   "sample": {
+    "module": "unit",
+    "type": "unit",
+    "kind": "unit.pointKindOf",
+    "page": "/unit",
+    "pageName": "前端领域逻辑",
+    "goal": "验证 pointKindOf(AllenBradley_PLC_Logix_Tcp) 的点位表结构归类",
+    "path": "调用 pointKindOf(\"AllenBradley_PLC_Logix_Tcp\") → 断言返回 results/tags/modbus/dlt645/none 之一",
+    "args": {
+     "kind": "unit.pointKindOf",
+     "driveType": "AllenBradley_PLC_Logix_Tcp"
+    },
+    "id": "BP-029871"
+   }
+  },
+  "unit.normalizeKeys": {
+   "count": 840,
+   "modules": {
+    "unit": 840
+   },
+   "argKeys": {
+    "kind": 840,
+    "raw": 840,
+    "round": 720
+   },
+   "sample": {
+    "module": "unit",
+    "type": "unit",
+    "kind": "unit.normalizeKeys",
+    "page": "/unit",
+    "pageName": "前端领域逻辑",
+    "goal": "验证 normalizeKeys 第 1 轮把 mqttEnable,MQTTerver,Topic_IOTDATA 归一化为规范字段名",
+    "path": "调用 src/domain/keys.js#normalizeKeys(样本) → 断言规范名存在且未知字段原样保留",
+    "args": {
+     "kind": "unit.normalizeKeys",
+     "raw": {
+      "mqttEnable": 1,
+      "MQTTerver": "a",
+      "Topic_IOTDATA": "t",
+      "webUrl": "u",
+      "WebApiKey": "",
+      "udpListenPort": 5097
+     }
+    },
+    "id": "BP-029960"
+   }
+  },
+  "unit.validateConfig": {
+   "count": 1834,
+   "modules": {
+    "unit": 1834
+   },
+   "argKeys": {
+    "kind": 1834,
+    "patch": 1834,
+    "round": 1572
+   },
+   "sample": {
+    "module": "unit",
+    "type": "unit",
+    "kind": "unit.validateConfig",
+    "page": "/unit",
+    "pageName": "前端领域逻辑",
+    "goal": "验证 validateConfig 对 MQTTerver=\"ok\" 的判定（第 1 轮）",
+    "path": "在真实 Config.json 副本上应用该值后调用 validateConfig → 断言 errors 键集合",
+    "args": {
+     "kind": "unit.validateConfig",
+     "patch": {
+      "MQTTerver": "ok"
+     }
+    },
+    "id": "BP-030080"
+   }
+  },
+  "unit.format": {
+   "count": 630,
+   "modules": {
+    "unit": 630
+   },
+   "argKeys": {
+    "kind": 630,
+    "value": 630,
+    "round": 540
+   },
+   "sample": {
+    "module": "unit",
+    "type": "unit",
+    "kind": "unit.format",
+    "page": "/unit",
+    "pageName": "前端领域逻辑",
+    "goal": "验证 fmtTime/fmtDateTime/since 对「\"2026-11-29T10:00:00.000Z\"」的输出（第 1 轮）",
+    "path": "调用 src/domain/format.js 的三个函数 → 断言非法输入返回「—」，合法输入格式为 HH:MM:SS / YYYY-MM-DD HH:MM:SS",
+    "args": {
+     "kind": "unit.format",
+     "value": "2026-11-29T10:00:00.000Z"
+    },
+    "id": "BP-030342"
+   }
+  }
+ }
+}
