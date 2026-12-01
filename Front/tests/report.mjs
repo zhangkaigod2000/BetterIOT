@@ -45,6 +45,8 @@ const lines = []
 lines.push('# BetterIOT Web 配置端 测试执行报告')
 lines.push('')
 lines.push(`- 测试计划总数：**${plans.length}**（生成器：\`Front/tests/plans/generate-plans.mjs\`）`)
+//接口契约类计划打的是真实后端，记录本次被测实例，便于区分本机与远端（如 192.168.8.203）的结果
+lines.push(`- 被测后端（api 类计划）：**${process.env.BETTERIOT_API_BASE || 'http://127.0.0.1:5080'}**`)
 lines.push(`- 已执行：**${executed.length}** 条；未执行：**${missing.length}** 条`)
 lines.push(`- 通过：**${executed.length - failed.length}** 条（${pct(executed.length - failed.length, executed.length || 1)}）`)
 lines.push(`- 失败：**${failed.length}** 条`)

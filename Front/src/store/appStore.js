@@ -15,6 +15,10 @@ export const state = reactive({
   deviceConfigs: {},
   data: { rows: [], total: 0, cachedRows: 0, pendingRows: 0 },
   events: [],
+  mcp: null,
+  mcpTools: [],
+  mcpLogs: { entries: [], files: [], dir: '', logDays: 0 },
+  assistant: null,
   toasts: [],
   loading: {},
   error: '',
@@ -114,7 +118,59 @@ export const actions = {
     const res = await api.getEvents(params)
     state.events = res.events || []
     return res
-  })
+  }),
+
+  loadMcpStatus: () => track('mcpStatus', async () => {
+    const s = await api.getMcpStatus()
+    state.mcp = s
+    return s
+  }),
+
+  loadMcpTools: () => track('mcpTools', async () => {
+    const res = await api.getMcpTools()
+    state.mcpTools = res.tools || []
+    return res
+  }),
+
+  controlMcp: (action, body) => track('mcpControl', async () => {
+    const res = await api.controlMcp(Object.assign({ action }, body || {}))
+    if (res.status) state.mcp = res.status
+    else await actions.loadMcpStatus().catch(() => {})
+    return res
+  }),
+
+  testMcp: () => track('mcpTest', () => api.testMcp()),
+
+  loadMcpLogs: (params) => track('mcpLogs', async () => {
+    const res = await api.getMcpLogs(params)
+    state.mcpLogs = { entries: res.entries || [], files: res.files || [], dir: res.dir || '', logDays: res.logDays || 0 }
+    return res
+  }),
+
+  routeMcp: (question, topK) => track('mcpRoute', () => api.routeMcp(question, topK)),
+
+  loadAssistantStatus: () => track('assistantStatus', async () => {
+    const s = await api.getAssistantStatus()
+    state.assistant = s
+    return s
+  }),
+
+  saveAssistantLlm: (body) => track('assistantLlm', async () => {
+    const res = await api.saveAssistantLlm(body)
+    if (res.status) state.assistant = res.status
+    return res
+  }),
+
+  testAssistantLlm: (body) => track('assistantLlmTest', () => api.testAssistantLlm(body)),
+
+  /** 切换界面语言后重新取一次「后端生成的界面文本」（MCP 工具目录、助手状态） */
+  reloadLocalized: async () => {
+    await Promise.all([
+      actions.loadMcpTools().catch(() => {}),
+      actions.loadMcpStatus().catch(() => {}),
+      actions.loadAssistantStatus().catch(() => {})
+    ])
+  }
 }
 
 export function driveMeta(type) {

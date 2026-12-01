@@ -132,6 +132,67 @@ namespace BetterIOT.Service.LocalDB
         }
 
         /// <summary>
+        /// 按设备统计缓存行数。
+        ///
+        /// 设备清单从最近 WINDOW 行里取（缓存库没有 DriveCode 索引，全表 distinct 代价高），
+        /// 但 Rows / Unsent 用 Count 精确统计，不会因为窗口截断而少算。
+        /// </summary>
+        public List<DriveStat> StatsByDrive()
+        {
+            const int Window = 3000;
+            List<IOTData> recent = col.Find(Query.All("GTime", -1), 0, Window).ToList();
+            List<DriveStat> list = new List<DriveStat>();
+            foreach (IGrouping<string, IOTData> g in recent.GroupBy(x => x.DriveCode))
+            {
+                string code = g.Key;
+                list.Add(new DriveStat
+                {
+                    DriveCode = code,
+                    Rows = col.Count(x => x.DriveCode == code),
+                    Unsent = col.Count(x => x.DriveCode == code && x.Sended == false),
+                    LastTime = g.Max(x => x.GTime)
+                });
+            }
+            return list.OrderByDescending(n => n.LastTime).ToList();
+        }
+
+        /// <summary>
+        /// 单台设备的缓存统计
+        /// </summary>
+        public DriveStat StatFor(string driveCode)
+        {
+            if (string.IsNullOrEmpty(driveCode))
+            {
+                return null;
+            }
+            List<IOTData> recent = col.Find(Query.All("GTime", -1), 0, 2000).ToList()
+                .Where(n => n.DriveCode == driveCode).ToList();
+            DriveStat stat = new DriveStat
+            {
+                DriveCode = driveCode,
+                Rows = col.Count(x => x.DriveCode == driveCode),
+                Unsent = col.Count(x => x.DriveCode == driveCode && x.Sended == false)
+            };
+            if (recent.Count > 0)
+            {
+                stat.LastTime = recent[0].GTime;
+                stat.LatestValue = recent[0].DataValue;
+                stat.LatestName = recent[0].DataName;
+            }
+            return stat;
+        }
+
+        public sealed class DriveStat
+        {
+            public string DriveCode { get; set; }
+            public long Rows { get; set; }
+            public long Unsent { get; set; }
+            public DateTime LastTime { get; set; }
+            public string LatestValue { get; set; }
+            public string LatestName { get; set; }
+        }
+
+        /// <summary>
         /// 删除已上报的数据
         /// </summary>
         public int DeleteSended()

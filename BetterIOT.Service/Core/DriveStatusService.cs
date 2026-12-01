@@ -182,15 +182,15 @@ namespace BetterIOT.Service.Core
         /// </summary>
         public bool StopDevice(string driveCode)
         {
+            bool had;
             lock (processLock)
             {
-                if (DriveProcess.ContainsKey(driveCode) == false)
-                {
-                    return false;
-                }
+                had = DriveProcess.ContainsKey(driveCode);
             }
+            //即使此刻没有进程，也要把退避重启动队列清掉：
+            //否则「进程意外退出 → 心跳排队重拉」会让已经主动停止的设备又自己跑起来。
             StopDrive(driveCode);
-            return true;
+            return had;
         }
 
         /// <summary>

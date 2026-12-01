@@ -1,184 +1,216 @@
-# BetterIOT
+# BetterIOT 边缘网关 Web 配置端
 
-面向工业现场的设备数据采集系统，运行在边缘计算设备上（ARM / x86，Windows / Ubuntu）。
-采集程序用 C#（.NET 8）编写，通过 MQTT 对外通讯，可写入 InfluxDB 等时序库，并用 Grafana 做看板。
+工业数据采集边缘网关 BetterIOT 的 Web 配置端与配套服务。用于查看采集链路的运行状态、维护设备与点位配置、核对本地缓存与上报情况，并可以通过内置的 MCP 服务与 AI 助手直接用自然语言查询或修改这台网关。界面支持中文 / English 双语切换。
 
-- **一个设备一个驱动进程**：单个设备断线、协议异常只会重启该设备的驱动，不影响其它设备。
-- **断网续传**：采集数据先落本地缓存 `iot.db`（LiteDB），MQTT 恢复后按序补发。
-- **内置 Web 配置端**：主服务自带 Vue 3 配置界面与 REST 接口，现场不需要额外组态软件。
-- **45 个协议驱动 / 12 个品牌**：西门子、三菱、欧姆龙、基恩士、松下、LSIS、永宏、富士、AllenBradley、Haas CNC、ModBusRTU、DLT645、GB/T 26875.3 城市消防、OPC UA。
+- 主服务：.NET 8（`BetterIOT.Service`），同时提供 Web 接口、静态页面托管、MCP 服务与内置助手
+- 前端：Vue 3 + Vite（`Front`），Hash 路由，无 UI 组件库依赖
+- 数据：SQLite（`Data/iot.db`）缓存采集数据，`DriveConfig/*.json` 存放设备配置，`Config.json` 存放主服务参数
 
-文档索引：
+## 文档索引
 
 | 文档 | 内容 |
 | --- | --- |
-| [部署说明](docs/部署说明.md) | 环境要求、构建装配、目录结构、Config.json 参数、InfluxDB/MQTT 准备、Windows 服务与 systemd、端口与防火墙、升级备份、故障排查 |
-| [操作手册](docs/操作手册.md) | Web 配置端 6 个页面的逐项操作说明（含软件截图）、字段规则、典型配置流程、常见问题 |
-| [测试报告](Front/tests/TEST-REPORT.md) | 50000 条测试计划的执行结果与统计 |
+| [操作手册](docs/操作手册.md) | 7 个页面的逐项操作说明、字段含义、校验规则、典型流程与常见问题（含 16 张界面截图） |
+| [部署说明](docs/部署说明.md) | 主服务与 Web 配置端的部署、端口、鉴权、开机自启、数据备份与恢复 |
+| [MCP 评测报告](Front/tests/mcp/MCP-REPORT.md) | MCP 工具目录与意图路由的双语评测结果（中文 60000 条 + 英文 60000 条） |
+| [测试报告](Front/tests/TEST-REPORT.md) | 50000 条测试计划的执行结果与用例明细 |
 
----
+## 目录结构
 
-## 界面预览
+```
+BetterIOT/
+├── BetterIOT.Service/          主服务（Web API + 静态托管 + MCP 服务 + 内置助手 + 采集状态与数据服务）
+│   ├── Mcp/                    MCP 服务、工具目录、意图路由、工具执行、调用日志、助手本地回答
+│   ├── Core/                   采集状态、数据缓存、MQTT / InfluxDB / UDP 发现、驱动进程管理
+│   ├── Config/                 Config.json、设备配置类、LLM 配置（LlmProfile）
+│   ├── LocalDB/                SQLite 数据访问
+│   └── Web/                    HTTP 接口（/api/*）、事件缓冲、服务日志入库
+├── BetterIOT.Common/           驱动侧与主服务共用的配置类与工具
+├── Drive/                      各协议驱动（西门子 / 三菱 / 欧姆龙 / ModBusRTU / DLT645 / OPC UA / Haas CNC 等）
+├── Front/                      Web 配置端
+│   ├── src/i18n/               中英双语（语言状态、tr(zh,en) 双文案、Accept-Language）
+│   ├── src/views/              总览 / 设备管理 / 点位配置 / 驱动与协议库 / 系统参数 / 数据与告警 / MCP 配置
+│   ├── src/components/         图表、抽屉、确认框、事件时间线、内置 AI 助手悬浮面板
+│   └── tests/                  测试计划、测试计划生成器、MCP 语料与评测器
+├── dist/                       部署目录（主服务程序 + 前端静态文件 + Config.json + DriveConfig）
+└── docs/                       文档与界面截图
+```
 
-打开主服务监听地址即为配置端（默认 `http://127.0.0.1:5080/`）。
+## 主要功能
 
-![总览](docs/images/01-overview.png)
+- **总览**：采集链路健康度、KPI 卡片、近 10 分钟上报速率图、未上报积压、驱动运行状态表、最近事件
+- **设备管理**：设备列表与筛选、新增 / 编辑 / 删除设备、按协议动态生成连接参数表单、启停驱动、删除前检查本地数据
+- **点位配置**：按协议切换点位表结构（Results / Commands / Tags / Nodes）、行内编辑、新增与删除、保存前校验、整份配置写回 `DriveConfig/{编号}.json`
+- **驱动与协议库**：按品牌分组的 `DriveList.json` 清单，可直接以某个协议新建设备
+- **系统参数**：MQTT 上报、InfluxDB 存储、UDP 设备发现、Web 接口与 API Key 的编辑与保存
+- **数据与告警**：本地缓存数据查询（设备 / 关键字 / 未上报过滤、分页）、异常与事件时间线、驱动退避与重启统计
+- **MCP 配置**：MCP 服务的启停与状态、接入参数（端口 / 路径 / 令牌 / 是否允许外部访问）、32 个工具的目录与参数说明、连通性自检、调用日志与保留天数；以及多套大模型（LLM）配置与内置 AI 助手
+- **内置 AI 助手**：右下角悬浮对话面板，可拖动、可缩放。既可以让大模型带工具回答，也可以在不配模型时用「意图路由 + 直接调用工具 + 模板回答」的备用方式，两条路径用的是同一批工具与同一份配置
+- **中英双语**：侧栏与顶栏的「中文 / EN」切换，默认跟随浏览器语言并记住选择；界面文案、页面标题、MCP 工具目录、助手回答、校验提示与语料评测全部双语
 
-六个页面：总览、设备管理、点位配置、驱动与协议库、系统参数、数据与告警。详见 [操作手册](docs/操作手册.md)。
+## 文档配图（界面实拍）
 
----
+> 以下截图取自本地实例（14 台演示设备、真实本地缓存数据），与 `docs/操作手册.md` 中的编号一致。
+
+总览与设备：
+
+| 总览 | 设备列表 | 新增设备 | 校验错误 | 删除确认 |
+| --- | --- | --- | --- | --- |
+| ![总览页](docs/images/01-overview.png) | ![设备列表](docs/images/02-devices.png) | ![新增设备抽屉](docs/images/03-device-new.png) | ![校验错误提示](docs/images/04-device-invalid.png) | ![删除确认](docs/images/05-device-delete.png) |
+
+点位、驱动与系统参数：
+
+| 点位配置 | 新增点位行 | 驱动与协议库 | 系统参数 | 数据与告警 |
+| --- | --- | --- | --- | --- |
+| ![点位配置](docs/images/06-points.png) | ![新增点位行](docs/images/07-point-edit.png) | ![驱动与协议库](docs/images/08-drives.png) | ![系统参数](docs/images/09-settings.png) | ![数据与告警](docs/images/10-data.png) |
+
+MCP 服务、大模型配置与内置助手：
+
+| MCP 服务状态 | 工具目录（中文） | 大模型（LLM）配置 | 助手（中文 · 本地问答） | 助手（英文 · 英文回答） | 工具目录（English） |
+| --- | --- | --- | --- | --- | --- |
+| ![MCP 服务状态](docs/images/11-mcp-service.png) | ![MCP 工具目录](docs/images/12-mcp-tools.png) | ![LLM 多套配置](docs/images/13-llm-profiles.png) | ![内置助手中文](docs/images/14-assistant-zh.png) | ![内置助手英文](docs/images/15-assistant-en.png) | ![英文工具目录](docs/images/16-mcp-tools-en.png) |
 
 ## 数据链路
 
-```mermaid
-flowchart LR
-  PLC[现场设备<br/>PLC / 仪表 / CNC / 电表] -->|S7 / MC / FINS / ModBus / DLT645 ...| DRV[驱动进程<br/>每设备一个]
-  DRV -->|"NetMQ tcp://127.0.0.1:1200<br/>topic: data/output"| BUS[BusService<br/>内部总线 1200/1201]
-  BUS --> CACHE[LiteDB 本地缓存<br/>iot.db]
-  BUS --> WEB[Web 配置端<br/>/api/* + Vue 3]
-  CACHE -->|每轮最多 500 行 / QoS2| MQTT[MQTT Broker<br/>Topic_IOTDATA]
-  MQTT -->|订阅同一主题| INFLUX[InfluxService]
-  INFLUX --> TSDB[(InfluxDB<br/>measurement: iotdata)]
-  TSDB --> GRAFANA[Grafana 看板]
-  HOST[上位机 / 中心平台] -->|"UDP 广播发现<br/>UdpListenPort 5097"| WEB
+```
+驱动进程（Drive/*）
+  → 上报到主服务 /api/data（POST）
+  → IOTDataService 写入本地 SQLite（Data/iot.db，表 iot_data，unsent 标记）
+  → MqttService 订阅总线并上报 MQTT，成功后标记已上报
+  → InfluxService 可选写入 InfluxDB
+  → MCP 工具 / 内置助手 读取同一份状态与数据（与 Web 接口等价）
 ```
 
-关键实现（源码位置）：
+主服务同时负责驱动进程的生命周期：按设备的 `DriveType` 拉起 `Drive/{DriveType}/bin/.../DriveStart.exe`，每个设备一个独立进程，退出后按退避策略重启。
 
-| 环节 | 实现 | 说明 |
-| --- | --- | --- |
-| 驱动拉起与守护 | [DriveStatusService.cs](BetterIOT.Service/Core/DriveStatusService.cs) | `dotnet <驱动目录>/<DriveStartFile> <设备配置绝对路径>`；心跳 1s 一次；异常退出按 1→2→4→8→16→30 秒退避重启 |
-| 内部总线 | [BusService.cs](BetterIOT.Service/Core/BusService.cs) | NetMQ Proxy，1200 收 / 1201 发；topic：`data/output`、`cmd/input`、`config/change`、`ctrl/start`、`ctrl/stop` |
-| 本地缓存 | [IotDb.cs](BetterIOT.Service/LocalDB/IotDb.cs) | 固定为程序目录下 `iot.db`，全进程单例；超过 200000 行时按时间丢弃最旧的未上报行 |
-| MQTT 上报 | [MqttService.cs](BetterIOT.Service/Core/MqttService.cs) | 每轮取 500 行未上报数据，QoS2 发送，**只有发送成功才标记已上报**；间隔 1s |
-| 时序库落库 | [InfluxService.cs](BetterIOT.Service/Core/InfluxService.cs) | 订阅同一 MQTT 主题，异步批写 `measurement=iotdata`，有界队列 200，失败不阻塞采集 |
-| 网络发现 | [Udp_Discovery.cs](BetterIOT.Service/Core/Udp_Discovery.cs) | 收到 `服务器IP:端口:客户端IP` 时回复客户端 IP，供上位机批量纳管 |
-| Web 接口 | [ConfigApi.cs](BetterIOT.Service/Web/ConfigApi.cs) | Minimal API，读写 Config.json / DriveConfig，启停驱动，查询状态、数据与事件 |
-| 前端 | [Front/](Front/) | Vue 3 + vue-router（hash 路由）+ Vite，无 UI 框架依赖 |
+## 关键实现
 
----
-
-## 支持的采集协议
-
-`DriveList.json` 共 45 项驱动，按品牌分布（完整清单可在配置端「驱动与协议库」页查看，或 `GET /api/drives`）：
-
-| 品牌 | 驱动数 | 代表协议 |
-| --- | ---: | --- |
-| Mitsubishi(三菱) | 13 | MELSEC MC 协议（二进制/ASCII）、MelsecR、A1E、Fx Links、UDP 变体 |
-| Omron(欧姆龙) | 5 | FINS TCP / UDP / HostLink / HostLinkOverTCP、CipNet |
-| Siemens(西门子) | 6 | S7Net（S1200/S1500/S200/S200Smart/S300/S400）、FetchWrite、MPI、PPI、PPIOverTcp、OPC UA |
-| Keyence(基恩士) | 4 | MC_3E 二进制 / ASCII、Nano ASCII / SerialOverTcp |
-| Panasonic(松下) | 3 | MC_3E 二进制、Mewtocol、MewtocolOverTcp |
-| LSIS | 3 | XGBC net / netOverTcp、XGBFastEnet |
-| AllenBradley | 2 | LogixTcp、MicroCip |
-| FATEK(永宏) | 2 | ProgramOverTcp、ProgramPort |
-| Fuji(富士) | 2 | SPB、SPBOverTcp |
-| Haas(哈斯) | 1 | CNC 串口采集 |
-| Other | 3 | ModBusRTU、DLT645（2007）、GBxfxy（GB/T 26875.3 城市消防报警传输） |
-| Internal | 1 | `TestSimulator` 模拟驱动，用于验证完整链路 |
-
-部分协议基于 [dathlin/HslCommunication](https://github.com/dathlin/HslCommunication) 实现。协议清单持续补充中。
-
----
-
-## 快速开始
-
-```powershell
-# 0) 环境：.NET 8 SDK；构建前端需要 Node.js 18+
-dotnet --version
-
-# 1) 构建前端（Vue 3）
-cd Front
-npm install
-npm run build
-cd ..
-
-# 2) 构建并装配运行目录 dist\（主服务 + 45 个驱动 + 配置 + wwwroot）
-powershell -File .\deploy.ps1
-
-# 3) 启动主服务
-dotnet .\dist\BetterIOT.Service.dll
-```
-
-浏览器打开 <http://127.0.0.1:5080/> 即为配置端。
-
-只想验证链路是否通，用仓库自带的模拟设备 `SIM001`（`TestSimulator` 驱动，不需要真实 PLC）：
-
-```powershell
-# 启动后看数据是否在流动
-curl.exe "http://127.0.0.1:5080/api/status"
-curl.exe "http://127.0.0.1:5080/api/data?limit=5"
-```
-
-完整部署步骤（含 MQTT / InfluxDB 准备、Linux 部署、开机自启、备份升级）见 [部署说明](docs/部署说明.md)。
-
----
-
-## 运行期目录
-
-`deploy.ps1` 装配出的 `dist\` 就是可独立拷贝到网关设备的运行目录：
-
-```
-dist\
-  BetterIOT.Service.dll          主服务（含 Web 配置端）
-  Config.json                    MQTT / InfluxDB / UDP 发现 / Web 参数
-  DriveList.json                 DriveType -> 驱动目录 + 启动文件 + 配置类
-  DriveConfig\<设备编号>.json     一个设备一个 json，文件名即 DriveCode
-  Drive\<DrivePath>\*.dll        各协议驱动，由主服务按设备逐个拉起
-  wwwroot\                       Vue 前端构建产物（存在时 / 返回配置端）
-  iot.db                         本地缓存库（首次运行自动创建）
-```
-
----
+| 位置 | 作用 |
+| --- | --- |
+| [BetterIOT.Service/Program.cs](BetterIOT.Service/Program.cs) | 服务装配、API Key 鉴权中间件、静态站点托管、事件缓冲 `Events` |
+| [BetterIOT.Service/Web/ConfigApi.cs](BetterIOT.Service/Web/ConfigApi.cs) | 全部 `/api/*` 接口；`BuildDevice` 按 `DriveType` 选择配置类，未收录的协议回退到基类 |
+| [BetterIOT.Service/Web/McpApi.cs](BetterIOT.Service/Web/McpApi.cs) | 主服务上的 MCP 控制端点：状态、启停、工具目录、连通性自检、调用日志、意图路由 |
+| [BetterIOT.Service/Web/AssistantApi.cs](BetterIOT.Service/Web/AssistantApi.cs) | 内置助手：状态、LLM 多套配置保存与连通测试、大模型流式对话（SSE + 工具调用）、本地问答备用路径 |
+| [BetterIOT.Service/Mcp/McpServerHostedService.cs](BetterIOT.Service/Mcp/McpServerHostedService.cs) | 独立端口上的 MCP 服务（JSON-RPC 2.0：`initialize` / `tools/list` / `tools/call` / `ping`）与运行时启停 |
+| [BetterIOT.Service/Mcp/McpCatalog.cs](BetterIOT.Service/Mcp/McpCatalog.cs) | 32 个工具的中英双语定义与 `inputSchema`；`Localized(lang)` 按请求语言输出单语言副本 |
+| [BetterIOT.Service/Mcp/McpRouter.cs](BetterIOT.Service/Mcp/McpRouter.cs) | 确定性意图路由：中文规则与英文规则两套（归一化、词元、规则打分、参数抽取），按提问语言分流 |
+| [BetterIOT.Service/Mcp/McpTools.cs](BetterIOT.Service/Mcp/McpTools.cs) | 工具执行：读状态与数据、写配置、增删改设备与点位、启停驱动、清缓存 |
+| [BetterIOT.Service/Mcp/AssistantAnswer.cs](BetterIOT.Service/Mcp/AssistantAnswer.cs) | 备用路径的模板化回答（32 个工具中英两份） |
+| [BetterIOT.Service/Core/DriveStatusService.cs](BetterIOT.Service/Core/DriveStatusService.cs) | 驱动进程管理、心跳、退避与重启统计 |
+| [BetterIOT.Service/Core/IOTDataService.cs](BetterIOT.Service/Core/IOTDataService.cs) | 本地缓存、未上报统计、按设备清理 |
+| [Front/src/App.vue](Front/src/App.vue) | 页面骨架、服务状态栏、侧栏与顶栏的语言切换 |
+| [Front/src/i18n/locale.js](Front/src/i18n/locale.js) | 语言状态、`tr(zh, en)` 双文案、浏览器语言探测、`Accept-Language` |
+| [Front/src/domain/pointSchema.js](Front/src/domain/pointSchema.js) | 各协议的点位表结构与校验规则（列定义随语言取值） |
+| [Front/src/components/AssistantWidget.vue](Front/src/components/AssistantWidget.vue) | 助手悬浮球与对话面板（可拖动 / 可缩放、模型与备用两种模式） |
 
 ## Web 接口一览
 
-所有 `/api/*` 请求：设置了 `WebApiKey` 时必须带 `X-API-Key`；请求体上限 64 KB。
+所有接口都在主服务上，路径前缀 `/api`。带 `*` 的接口在配置了 `WebApiKey` 时需要请求头 `X-API-Key`。
+
+### 状态与数据
 
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| `GET` | `/` | 配置端（存在 `wwwroot/index.html` 时返回 Vue 单页应用） |
-| `GET` | `/legacy` | 内置回退配置页（无前端构建产物时 `/` 即为该页） |
-| `GET` `PUT` | `/api/config` | 读取 / 保存 `Config.json`；`PUT` 按字段合并，只提交部分参数不会清空其它参数 |
-| `GET` | `/api/drives` | 只读列出 `DriveList.json` 全部驱动（按品牌、驱动名排序） |
-| `GET` | `/api/devices` | 设备列表（含 `Running` 与最后心跳时间） |
-| `GET` | `/api/devices/{code}` | 单个设备配置原文（`DriveConfig/{code}.json`） |
-| `PUT` | `/api/devices/{code}` | 新增或修改设备配置，保存后自动重启该设备的驱动 |
-| `DELETE` | `/api/devices/{code}` | 删除配置并停止驱动（已采集的缓存数据不删除） |
-| `POST` | `/api/devices/{code}/start` `/stop` | 启停指定设备的驱动进程；无可操作进程时返回 409 |
-| `GET` | `/api/status` | 服务开关、运行中的驱动、心跳时间、缓存行数与待上报行数 |
-| `GET` | `/api/data` | 最近采集的数据行；参数 `limit`(≤500) `code` `search` `unsent` |
-| `GET` | `/api/events` | 运行事件（驱动退出与重启、MQTT/InfluxDB 状态、配置变更）；参数 `level=info|warn|error` `limit` |
+| GET | `/api/status` * | 主服务与驱动状态、MQTT / InfluxDB / UDP 开关、缓存统计 |
+| GET | `/api/devices` * | 设备配置与运行状态合并结果 |
+| GET | `/api/devices/{code}` * | 单台设备的完整配置（含点位） |
+| GET | `/api/points` * | 全部设备的点位汇总 |
+| GET | `/api/data` * | 本地缓存数据，支持 `code` / `search` / `unsent` / `limit` |
+| POST | `/api/data` | 驱动上报入口 |
+| GET | `/api/cache/stats` * | 本地缓存积压统计 |
+| GET | `/api/events` * | 异常与事件列表 |
+| GET | `/api/drives` * | 驱动与协议库清单 |
 
-设备编号规则：仅允许字母、数字、下划线、连字符（`^[A-Za-z0-9_-]+$`），且必须与 `DriveConfig` 文件名一致。
+### 配置写入
 
----
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| PUT | `/api/config` * | 保存主服务参数（MQTT / InfluxDB / UDP / Web） |
+| PUT | `/api/devices/{code}` * | 保存设备配置（含点位），保存后自动重启该驱动 |
+| DELETE | `/api/devices/{code}` * | 删除设备配置并停止驱动 |
+| POST | `/api/devices/{code}/start` * | 启动驱动 |
+| POST | `/api/devices/{code}/stop` * | 停止驱动 |
+| POST | `/api/devices/{code}/points` * | 新增点位 |
+| PUT | `/api/devices/{code}/points/{index}` * | 修改指定点位 |
+| DELETE | `/api/devices/{code}/points/{index}` * | 删除指定点位 |
+| POST | `/api/cache/clear` * | 清理本地缓存（全部 / 指定设备 / 已上报） |
+
+### MCP 服务
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/mcp/status` * | MCP 运行状态、端口、路径、工具数量、是否需要令牌 |
+| GET | `/api/mcp/tools` * | 工具目录（按请求语言返回中文或英文） |
+| POST | `/api/mcp/control` * | 启动 / 停止 MCP，修改端口、路径、令牌、外部访问、日志保留天数 |
+| POST | `/api/mcp/test` * | 真的向 MCP 发一次 `tools/list` 自检，返回状态码、延迟与工具数 |
+| GET | `/api/mcp/logs` * | 读取 MCP 调用日志（按天一个文件，可设保留天数） |
+| POST | `/api/mcp/route` * | 单条提问的意图路由结果（top-k 候选与抽取的参数） |
+| POST | `/api/mcp/route/batch` * | 批量意图路由，供语料评测使用 |
+
+MCP 本体在独立端口（默认 `5081`，路径 `/mcp`），协议为 JSON-RPC 2.0，方法与主服务接口等价，可用 HTTP 复现。
+
+### 内置 AI 助手
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/assistant/status` * | 助手是否可用、当前生效的模型、超时、问候语与建议问题（按请求语言） |
+| POST | `/api/assistant/llm/save` * | 保存多套 LLM 配置与生效选择，立即生效，不需要重启服务 |
+| POST | `/api/assistant/llm/test` * | 测试某套模型连通性，返回延迟或超时/失败原因 |
+| POST | `/api/assistant/chat` * | 大模型流式对话（SSE），模型可调用本项目的 MCP 工具，最多 4 轮 |
+| POST | `/api/assistant/ask` * | 备用方式：不调用大模型，意图路由 + 直接调用工具 + 模板化回答 |
+
+## 中英双语说明
+
+- 界面语言：默认跟随浏览器（`navigator.language`），可在侧栏「界面语言」或顶栏的「中文 / EN」手动切换，选择保存在浏览器 `localStorage`（键 `betteriot.lang`），并同步 `<html lang>` 与浏览器标签标题。
+- 请求语言：前端每个请求都带 `Accept-Language`（`zh-CN` 或 `en-US`）。后端 `McpCatalog.RequestLang` 也支持 `?lang=en` 覆盖。
+- 后端按语言返回：MCP 工具目录与 `tools/list`、助手的问候语与建议问题、工具执行结果与校验错误、本地问答的回答文本、运行事件文本。
+- 助手回答语言：由提问语言决定 —— SystemPrompt 要求「用用户提问所用的语言回答」；备用路径的模板回答按界面语言。
+- 意图路由语言：由提问文本决定 —— 含中日韩字符走中文规则，否则走英文规则，两套规则与参数抽取互不影响。
+- 不随界面语言变化的内容：设备备注、台账名称等大模型之外的用户数据；驱动与服务自身的运行日志原文。
 
 ## 开发与测试
 
 ```powershell
-# 前端独立开发（/api 代理到 127.0.0.1:5080）
-cd Front; npm run dev          # http://127.0.0.1:5173
+# 主服务
+dotnet build BetterIOT.Service/BetterIOT.Service.csproj -c Release
+dotnet run --project BetterIOT.Service/BetterIOT.Service.csproj -c Release
 
-# 生成 50000 条测试计划（含测试目标与测试路径，页面操作占 52%）
-npm run plan                   # 输出 Front/tests/plans/test-plan.json|csv|md
+# Web 配置端
+cd Front
+npm install
+npm run dev
+npm run build
 
-# 全量执行（需先启动 dist\BetterIOT.Service.dll，API 类测试打真实后端）
-npm test                       # vitest：unit 22500 + ui 26000 + api 1500
+# 生成 / 更新测试计划
+node Front/tests/plans/generate-plans.mjs
 
-# 汇总报告
-npm run report                 # 输出 Front/tests/TEST-REPORT.md
+# 运行全部测试（接口契约 + 界面计划 + 纯函数 + 双语界面检查）
+cd Front
+npm test
+npm run report
+
+# MCP 语料生成与双语评测（需要先运行主服务）
+node Front/tests/mcp/generate-questions.mjs
+node Front/tests/mcp/validate-mcp.mjs
 ```
 
-最近一次执行结果：**50000 条计划全部执行，50000 通过，0 失败**，详见 [测试报告](Front/tests/TEST-REPORT.md)。
+测试覆盖：
 
----
+| 套件 | 规模 | 说明 |
+| --- | --- | --- |
+| 接口契约（真实后端） | 1500 条 | 直接请求运行中的主服务，覆盖读写接口与完整生命周期 |
+| 界面测试计划 | 48500 条 | 在 jsdom 中挂载真实界面，覆盖渲染、筛选、表单矩阵、抽屉与保存 |
+| 纯函数测试 | 350 条 | 格式化、点位表结构、校验规则、配置文件构造 |
+| 双语界面检查 | 3 条 | 逐元素对比中/英文界面骨架：中文含汉字的界面骨架在英文下必须无汉字；语言持久化；后端文本按请求语言返回 |
+| 合计 | **50000 条测试计划 / 64 个测试用例** | 当前全部通过，明细见 [测试报告](Front/tests/TEST-REPORT.md) |
+| MCP 语料评测 | 中文 60000 条 + 英文 60000 条 | Top-1 / Top-3 / Top-5 召回、工具+参数准确率、参数抽取、真实调用回读校验，当前均为 100%，明细见 [MCP 评测报告](Front/tests/mcp/MCP-REPORT.md) |
 
-## 应用场景
+测试计划由 `Front/tests/plans/generate-plans.mjs` 生成到 `test-plan.json`，`npm test` 会执行这些计划，`npm run report` 生成 `TEST-REPORT.md`。MCP 语料由 `Front/tests/mcp/generate-questions.mjs` 生成（`mcp-questions.json` 中文、`mcp-questions-en.json` 英文），`validate-mcp.mjs` 对运行中的服务做评测并生成 `MCP-REPORT.md`。
 
-![应用场景](微信图片_20200609132812.png)
+## 当前状态
 
-边缘终端是先期开发的重点。数据上报到服务端后，由 MQTT 服务器监听全部数据，可写入 InfluxDB、TDengine 等时序库，使用 Grafana 快速布置看板。
-中期将建立中心管理平台，对已接入的终端做统一的配置下发与管理，并在数据可视化上做所见即所得的定制界面。
-
-疑问和意向联系邮箱：betteriot@126.com
+- 主服务与 Web 配置端已在本机跑通，接口与页面均可用。
+- MCP 服务默认监听 `5081`，32 个工具（14 读 / 18 写），双语语料评测各项 100%。
+- 内置助手已配置多套 LLM（本地 Ollama 与远端模型），支持每套独立的访问超时（5-600 秒），并可在没有模型时走备用路径。
+- 界面中英双语已全链路验证：7 个界面、MCP 工具目录、助手问答、校验提示与页面标题。
+- 部署方式见 [部署说明](docs/部署说明.md)。

@@ -1,24 +1,27 @@
 <template>
-  <svg v-if="mode === 'spark'" class="spark" :viewBox="`0 0 ${width} ${height}`" preserveAspectRatio="none" role="img" :aria-label="ariaLabel">
+  <svg v-if="mode === 'spark'" class="spark" :viewBox="`0 0 ${width} ${height}`" preserveAspectRatio="none" role="img" :aria-label="ariaText">
     <line v-for="(y, i) in gridY" :key="'g' + i" class="grid" x1="0" :y1="y" :x2="width" :y2="y" />
     <polygon class="area" :points="areaPoints" />
     <polyline class="line" :points="linePoints" />
   </svg>
-  <div v-else class="bars" role="img" :aria-label="ariaLabel">
+  <div v-else class="bars" role="img" :aria-label="ariaText">
     <i v-for="(v, i) in values" :key="i" :class="{ warn: max > 0 && v / max > 0.6 }" :style="{ height: barHeight(v) }" :title="String(v)"></i>
   </div>
 </template>
 
 <script setup>
 import { computed } from 'vue'
+import { tr } from '../i18n/locale'
 
 const props = defineProps({
   values: { type: Array, default: () => [] },
   mode: { type: String, default: 'spark' }, // spark | bars
   width: { type: Number, default: 420 },
   height: { type: Number, default: 74 },
-  ariaLabel: { type: String, default: '趋势图' }
+  ariaLabel: { type: String, default: '' }
 })
+
+const ariaText = computed(() => props.ariaLabel || tr('趋势图', 'Trend chart'))
 
 const max = computed(() => Math.max(0, ...props.values))
 const min = computed(() => Math.min(...props.values))

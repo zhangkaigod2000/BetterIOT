@@ -2,26 +2,26 @@
   <section class="stack" data-view="data">
     <div class="grid grid-kpi">
       <KpiCard
-        label="数据流"
-        :display="num(rows.length) + '<small>条可见</small>'"
-        :footer="'本地缓存总量 ' + num(meta.cached) + ' 行 / iot.db'"
+        :label="tr('数据流', 'Data stream')"
+        :display="num(rows.length) + '<small>' + tr('条可见', 'rows visible') + '</small>'"
+        :footer="tr(`本地缓存总量 ${num(meta.cached)} 行 / iot.db`, `${num(meta.cached)} rows cached locally / iot.db`)"
       />
       <KpiCard
-        label="待上报"
+        :label="tr('待上报', 'Pending upload')"
         :display="num(meta.pending)"
-        footer="断网或 MQTT 变慢时在此观察积压"
+        :footer="tr('断网或 MQTT 变慢时在此观察积压', 'The backlog builds up here when the network drops or MQTT slows down')"
         :tone="meta.pending > 20 ? 'warn' : ''"
       />
       <KpiCard
-        label="异常事件"
-        :display="num(alarm.error) + '<small>错误</small>'"
-        :footer="alarm.warn + ' 条告警待确认（事件缓存最近 ' + events.length + ' 条）'"
+        :label="tr('异常事件', 'Fault events')"
+        :display="num(alarm.error) + '<small>' + tr('错误', 'errors') + '</small>'"
+        :footer="tr(`${alarm.warn} 条告警待确认（事件缓存最近 ${events.length} 条）`, `${alarm.warn} warnings awaiting confirmation (the last ${events.length} events are cached)`)"
         :tone="alarm.error ? 'danger' : 'warn'"
       />
       <KpiCard
-        label="上报速率"
-        :display="num(rate.current) + '<small>行/分钟</small>'"
-        :footer="'按 gTime 分钟分桶，近 10 分钟峰值 ' + num(rate.peak) + ' 行/分钟'"
+        :label="tr('上报速率', 'Upload rate')"
+        :display="num(rate.current) + '<small>' + tr('行/分钟', 'rows/min') + '</small>'"
+        :footer="tr(`按 gTime 分钟分桶，近 10 分钟峰值 ${num(rate.peak)} 行/分钟`, `Bucketed per minute by gTime; peak over the last 10 minutes: ${num(rate.peak)} rows/min`)"
       />
     </div>
 
@@ -37,9 +37,9 @@
             :aria-pressed="paused ? 'true' : 'false'"
             @click="togglePause"
           >
-            <Icon :name="paused ? 'play' : 'pause'" /><span>{{ paused ? '继续' : '暂停' }}实时推送</span>
+            <Icon :name="paused ? 'play' : 'pause'" /><span>{{ paused ? tr('继续实时推送', 'Resume live streaming') : tr('暂停实时推送', 'Pause live streaming') }}</span>
           </button>
-          <label class="tbl-sub" for="data-code">设备</label>
+          <label class="tbl-sub" for="data-code">{{ tr('设备', 'Device') }}</label>
           <select
             id="data-code"
             class="input mono"
@@ -48,7 +48,7 @@
             :value="filter.code"
             @change="onCodeChange"
           >
-            <option value="all">全部</option>
+            <option value="all">{{ tr('全部', 'All') }}</option>
             <option v-for="c in deviceCodes" :key="c" :value="c">{{ c }}</option>
           </select>
           <div class="search">
@@ -58,14 +58,14 @@
               type="search"
               data-test="data-search"
               :value="filter.q"
-              placeholder="搜索点位 / 数据代码"
-              aria-label="搜索数据"
+              :placeholder="tr('搜索点位 / 数据代码', 'Search data names / codes')"
+              :aria-label="tr('搜索数据', 'Search data')"
               @input="onSearchInput"
             />
           </div>
           <span class="spacer"></span>
           <button class="btn sm ghost" type="button" data-test="export-csv" @click="exportCsv">
-            <Icon name="download" extra="ic-sm" /><span>导出 CSV</span>
+            <Icon name="download" extra="ic-sm" /><span>{{ tr('导出 CSV', 'Export CSV') }}</span>
           </button>
         </div>
 
@@ -78,11 +78,11 @@
         <div v-else-if="loadError" class="card-bd">
           <div class="note">
             <Icon name="alert" />
-            <div>数据读取失败：{{ loadError }}</div>
+            <div>{{ tr('数据读取失败：', 'Failed to load data: ') }}{{ loadError }}</div>
           </div>
           <div class="row" style="margin-top:12px">
             <button class="btn" type="button" data-test="retry" @click="refresh">
-              <Icon name="refresh" /><span>重试</span>
+              <Icon name="refresh" /><span>{{ tr('重试', 'Retry') }}</span>
             </button>
           </div>
         </div>
@@ -90,8 +90,8 @@
         <template v-else>
           <div v-if="!rows.length" class="empty" data-test="empty-state">
             <Icon name="activity" extra="ic-lg" />
-            <p>没有符合条件的数据行</p>
-            <button class="btn" type="button" data-test="clear-filters" @click="clearFilters">清除筛选</button>
+            <p>{{ tr('没有符合条件的数据行', 'No data rows match the current filters') }}</p>
+            <button class="btn" type="button" data-test="clear-filters" @click="clearFilters">{{ tr('清除筛选', 'Clear filters') }}</button>
           </div>
 
           <template v-else>
@@ -99,11 +99,11 @@
               <table class="tbl">
                 <thead>
                   <tr>
-                    <th>设备编号</th>
-                    <th>点位 / 数据代码</th>
-                    <th class="num">数值</th>
-                    <th class="num">采集时间</th>
-                    <th>上报状态</th>
+                    <th>{{ tr('设备编号', 'Device ID') }}</th>
+                    <th>{{ tr('点位 / 数据代码', 'Data point / code') }}</th>
+                    <th class="num">{{ tr('数值', 'Value') }}</th>
+                    <th class="num">{{ tr('采集时间', 'Sample time') }}</th>
+                    <th>{{ tr('上报状态', 'Report status') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -116,7 +116,7 @@
                     <td class="num"><b>{{ r.dataValue }}</b> <span class="tbl-sub">{{ r.unit }}</span></td>
                     <td class="num mono">{{ fmtDateTime(r.gTime) }}</td>
                     <td>
-                      <span class="tag" :class="r.sended ? 'ok' : 'warn'">{{ r.sended ? '已上报' : '待上报' }}</span>
+                      <span class="tag" :class="r.sended ? 'ok' : 'warn'">{{ r.sended ? tr('已上报', 'Reported') : tr('待上报', 'Pending') }}</span>
                     </td>
                   </tr>
                 </tbody>
@@ -124,11 +124,11 @@
             </div>
             <div class="pager">
               <span class="mono" data-test="page-info">
-                第 {{ page }} / {{ pageCount }} 页 · 每页 {{ PAGE_SIZE }} 条 · 共 {{ rows.length }} 条
+                {{ tr(`第 ${page} / ${pageCount} 页 · 每页 ${PAGE_SIZE} 条 · 共 ${rows.length} 条`, `Page ${page} of ${pageCount} · ${PAGE_SIZE} rows per page · ${rows.length} rows in total`) }}
               </span>
               <span class="spacer"></span>
-              <button class="btn sm ghost" type="button" data-test="prev-page" :disabled="page <= 1" @click="goPage(-1)">上一页</button>
-              <button class="btn sm ghost" type="button" data-test="next-page" :disabled="page >= pageCount" @click="goPage(1)">下一页</button>
+              <button class="btn sm ghost" type="button" data-test="prev-page" :disabled="page <= 1" @click="goPage(-1)">{{ tr('上一页', 'Previous page') }}</button>
+              <button class="btn sm ghost" type="button" data-test="next-page" :disabled="page >= pageCount" @click="goPage(1)">{{ tr('下一页', 'Next page') }}</button>
             </div>
           </template>
         </template>
@@ -138,26 +138,26 @@
       <div class="stack">
         <div class="card">
           <div class="card-hd">
-            <h2><Icon name="database" />积压与补发</h2>
-            <span class="sub">每次刷新的待上报采样</span>
+            <h2><Icon name="database" />{{ tr('积压与补发', 'Backlog and retransmission') }}</h2>
+            <span class="sub">{{ tr('每次刷新的待上报采样', 'Pending-upload samples taken at each refresh') }}</span>
           </div>
           <div class="card-bd">
-            <TrendChart mode="bars" :values="pendingTrend" aria-label="待上报积压趋势" />
+            <TrendChart mode="bars" :values="pendingTrend" :aria-label="tr('待上报积压趋势', 'Pending backlog trend')" />
             <div class="row" style="justify-content:space-between;margin-top:8px">
-              <span class="tbl-sub">峰值 {{ num(trendPeak) }} 条</span>
-              <span class="tbl-sub">当前待上报 {{ num(meta.pending) }} 条</span>
+              <span class="tbl-sub">{{ tr(`峰值 ${num(trendPeak)} 条`, `Peak ${num(trendPeak)} rows`) }}</span>
+              <span class="tbl-sub">{{ tr(`当前待上报 ${num(meta.pending)} 条`, `Currently ${num(meta.pending)} rows awaiting upload`) }}</span>
             </div>
             <div class="meter" :class="meterTone" style="margin-top:12px">
               <i :style="{ width: meterWidth }"></i>
             </div>
-            <div class="tbl-sub" style="margin-top:6px">阈值 {{ PENDING_LIMIT }} 条；超过时优先排查 MQTT 连通性</div>
+            <div class="tbl-sub" style="margin-top:6px">{{ tr(`阈值 ${PENDING_LIMIT} 条；超过时优先排查 MQTT 连通性`, `Threshold ${PENDING_LIMIT} rows; above it, check MQTT connectivity first`) }}</div>
           </div>
         </div>
 
         <div class="card">
           <div class="card-hd">
-            <h2><Icon name="alert" />驱动异常与重启退避</h2>
-            <span class="sub">退避 1s → 2s → 4s → 8s → 16s → 30s 上限</span>
+            <h2><Icon name="alert" />{{ tr('驱动异常与重启退避', 'Driver faults and restart backoff') }}</h2>
+            <span class="sub">{{ tr('退避 1s → 2s → 4s → 8s → 16s → 30s 上限', 'Backoff 1s → 2s → 4s → 8s → 16s → capped at 30s') }}</span>
           </div>
           <div class="card-bd">
             <div class="row" style="justify-content:space-between;margin-bottom:10px">
@@ -171,11 +171,11 @@
                 >{{ s.label }}</button>
               </div>
               <span class="tbl-sub mono" data-test="event-count">
-                显示 {{ visibleEvents.length }} / {{ events.length }} 条 · 错误 {{ alarm.error }} · 告警 {{ alarm.warn }}
+                {{ tr(`显示 ${visibleEvents.length} / ${events.length} 条 · 错误 ${alarm.error} · 告警 ${alarm.warn}`, `Showing ${visibleEvents.length} of ${events.length} · ${alarm.error} errors · ${alarm.warn} warnings`) }}
               </span>
             </div>
             <div data-test="event-list">
-              <EventTimeline :items="visibleEvents" empty-text="暂无该级别的事件" />
+              <EventTimeline :items="visibleEvents" :empty-text="tr('暂无该级别的事件', 'No events at this level')" />
             </div>
           </div>
         </div>
@@ -192,6 +192,7 @@ import TrendChart from '../components/TrendChart.vue'
 import EventTimeline from '../components/EventTimeline.vue'
 import { actions, state, startPolling, toast } from '../store/appStore'
 import { fmtDateTime, num } from '../domain/format'
+import { tr } from '../i18n/locale'
 
 const PAGE_SIZE = 15
 const PENDING_LIMIT = 200
@@ -201,9 +202,9 @@ const EVENT_LIMIT = 50
 
 /* 事件级别筛选：与后端 /api/events 的 level 语义一致（warn 含 error） */
 const EVENT_SEGMENTS = [
-  { key: 'all', label: '全部' },
-  { key: 'warn', label: '告警+错误' },
-  { key: 'error', label: '仅错误' }
+  { key: 'all', get label() { return tr('全部', 'All') } },
+  { key: 'warn', get label() { return tr('告警+错误', 'Warnings + errors') } },
+  { key: 'error', get label() { return tr('仅错误', 'Errors only') } }
 ]
 
 const filter = reactive({ q: '', code: 'all' })
@@ -327,7 +328,7 @@ function togglePause() {
   paused.value = !paused.value
   if (paused.value) {
     stopLoop()
-    toast('info', '已暂停实时推送', '表格数据不再自动刷新')
+    toast('info', tr('已暂停实时推送', 'Live streaming paused'), tr('表格数据不再自动刷新', 'The table no longer refreshes automatically'))
   } else {
     startLoop()
   }
@@ -387,7 +388,7 @@ function exportCsv() {
   } catch (e) {
     // 无浏览器下载能力的环境（如测试运行时）只提示结果
   }
-  toast('ok', '已导出 ' + rows.value.length + ' 行 CSV', '列：DriveCode,DataName,DataCode,DataValue,Unit,GTime,Sended')
+  toast('ok', tr(`已导出 ${rows.value.length} 行 CSV`, `${rows.value.length} rows exported to CSV`), tr('列：DriveCode,DataName,DataCode,DataValue,Unit,GTime,Sended', 'Columns: DriveCode,DataName,DataCode,DataValue,Unit,GTime,Sended'))
 }
 
 onMounted(async () => {

@@ -8,7 +8,7 @@
   "Topic_IOTDATA": "betteriot/iotdata",
   "InfluxEnable": true,
   "InfluxUrl": "http://127.0.0.1:8086",
-  "InfluxToken": "AzEWfmVAjCpMspZ3vaAUSpsUpVOrP9zbZ1ThMEO6LPrK71iO1QZIA83GxcY3wNZpANFPGbRLFl7yK_5QOyDbxQ==",
+  "InfluxToken": "betteriot-service-token-2026",
   "InfluxOrg": "betteriot",
   "InfluxBucket": "iotdata",
   "UdpEnable": true,

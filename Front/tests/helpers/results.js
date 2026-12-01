@@ -7,6 +7,15 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { setLang } from '../../src/i18n/locale'
+
+/*
+ * 测试计划里的断言写的是中文文案（界面文字、相对时间格式、后端错误原文），
+ * 而 jsdom 的 navigator.language 默认是 en-US，会把界面切到英文。
+ * 三个测试入口都会先 import 本文件，所以在这里把语言固定为中文；
+ * 双语本身的验证在 tests/ui/i18n.test.js 里做。
+ */
+setLang('zh')
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 export const RESULTS_DIR = path.join(here, '..', 'results')

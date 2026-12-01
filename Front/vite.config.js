@@ -20,8 +20,10 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     include: ['tests/**/*.test.js'],
-    testTimeout: 60000,
-    hookTimeout: 60000,
+    //UI 用例要在 jsdom 里真实挂载视图；慢机器（例如树莓派）上单个 it() 会超过 60s，
+    //超时会让共享记录器少记一批计划，进而把「汇总」用例带成假失败。
+    testTimeout: 300000,
+    hookTimeout: 120000,
     reporters: ['dot'],
     sequence: { shuffle: false }
   }

@@ -9,11 +9,11 @@
             type="search"
             data-test="drive-search"
             v-model="filter.q"
-            placeholder="搜索协议名称 / DriveType / 配置类"
-            aria-label="搜索驱动"
+            :placeholder="tr('搜索协议名称 / DriveType / 配置类', 'Search driver name / DriveType / config class')"
+            :aria-label="tr('搜索驱动', 'Search drivers')"
           />
         </div>
-        <label class="tbl-sub" for="drives-brand">品牌</label>
+        <label class="tbl-sub" for="drives-brand">{{ tr('品牌', 'Brand') }}</label>
         <select
           id="drives-brand"
           class="input"
@@ -21,12 +21,12 @@
           style="max-width:200px"
           v-model="filter.brand"
         >
-          <option value="all">全部（{{ brandNames.length }} 个品牌）</option>
-          <option v-for="b in brandNames" :key="b" :value="b">{{ b }} · {{ brands[b].length }}</option>
+          <option value="all">{{ tr(`全部（${brandNames.length} 个品牌）`, `All brands (${brandNames.length})`) }}</option>
+          <option v-for="b in brandNames" :key="b" :value="b">{{ brandLabel(b) }} · {{ brands[b].length }}</option>
         </select>
         <span class="spacer"></span>
         <span class="tbl-sub mono">
-          GET /api/drives · 只读 · 共 {{ total }} 项<span v-if="shownCount !== total"> · 显示 {{ shownCount }} 项</span>
+          {{ tr(`GET /api/drives · 只读 · 共 ${total} 项`, `GET /api/drives · read-only · ${total} entries`) }}<span v-if="shownCount !== total">{{ tr(` · 显示 ${shownCount} 项`, ` · showing ${shownCount}`) }}</span>
         </span>
       </div>
 
@@ -40,11 +40,11 @@
       <div v-else-if="loadError" class="card-bd">
         <div class="note">
           <Icon name="alert" />
-          <div>驱动清单加载失败：{{ loadError }}</div>
+          <div>{{ tr('驱动清单加载失败：', 'Failed to load the driver list: ') }}{{ loadError }}</div>
         </div>
         <div class="row" style="margin-top:12px">
           <button class="btn" type="button" data-test="retry" @click="load">
-            <Icon name="refresh" /><span>重试</span>
+            <Icon name="refresh" /><span>{{ tr('重试', 'Retry') }}</span>
           </button>
         </div>
       </div>
@@ -61,20 +61,20 @@
         >
           <summary>
             <Icon name="chevron-right" extra="chev" />
-            {{ g.brand }}
-            <span class="cnt">{{ g.items.length }} 个驱动</span>
+            {{ brandLabel(g.brand) }}
+            <span class="cnt">{{ tr(`${g.items.length} 个驱动`, `${g.items.length} drivers`) }}</span>
           </summary>
           <div class="table-wrap">
             <table class="tbl">
               <thead>
                 <tr>
-                  <th>驱动名称</th>
+                  <th>{{ tr('驱动名称', 'Driver name') }}</th>
                   <th>DriveType</th>
-                  <th>接入</th>
-                  <th>配置类</th>
-                  <th>启动文件</th>
-                  <th class="num">版本</th>
-                  <th class="num">操作</th>
+                  <th>{{ tr('接入', 'Access') }}</th>
+                  <th>{{ tr('配置类', 'Config class') }}</th>
+                  <th>{{ tr('启动文件', 'Start file') }}</th>
+                  <th class="num">{{ tr('版本', 'Version') }}</th>
+                  <th class="num">{{ tr('操作', 'Actions') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -93,7 +93,7 @@
                       :data-type="d.DriveType"
                       @click="newDevice(d.DriveType)"
                     >
-                      <Icon name="plus" extra="ic-sm" /><span>建为新设备</span>
+                      <Icon name="plus" extra="ic-sm" /><span>{{ tr('建为新设备', 'Create device') }}</span>
                     </button>
                   </td>
                 </tr>
@@ -104,8 +104,8 @@
 
         <div v-if="!groups.length" class="empty" data-test="empty-state">
           <Icon name="search" extra="ic-lg" />
-          <p>没有匹配的驱动</p>
-          <button class="btn" type="button" data-test="clear-filters" @click="clearFilters">清除筛选</button>
+          <p>{{ tr('没有匹配的驱动', 'No driver matches the filter') }}</p>
+          <button class="btn" type="button" data-test="clear-filters" @click="clearFilters">{{ tr('清除筛选', 'Clear filters') }}</button>
         </div>
       </template>
     </div>
@@ -113,8 +113,8 @@
     <div class="note info">
       <Icon name="info" />
       <div>
-        驱动清单来自 <span class="mono">DriveList.json</span>，主服务按设备的 <span class="mono">DriveType</span>
-        拉起对应目录下的驱动进程（每个设备一个独立进程，单个驱动失败不影响其他设备）。新增设备时只能选择此清单中的 DriveType。
+        {{ tr('驱动清单来自', 'The driver list comes from') }} <span class="mono">DriveList.json</span>{{ tr('，主服务按设备的', '; the main service starts a driver process in the matching folder for each device') }}
+        <span class="mono">DriveType</span>{{ tr(' 拉起对应目录下的驱动进程（每个设备一个独立进程，单个驱动失败不影响其他设备）。新增设备时只能选择此清单中的 DriveType。', ' (one separate process per device, so a failing driver does not affect other devices). A new device can only use a DriveType from this list.') }}
       </div>
     </div>
   </section>
@@ -125,6 +125,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Icon from '../components/Icon.vue'
 import { actions } from '../store/appStore'
+import { tr } from '../i18n/locale'
 
 const router = useRouter()
 
@@ -143,6 +144,10 @@ const brands = computed(() => {
   return map
 })
 const brandNames = computed(() => Object.keys(brands.value).sort())
+//分组键保持后端取值不变（筛选与 data-brand 都靠它），只有显示的文字跟着语言走
+function brandLabel(b) {
+  return b === '未分类' ? tr('未分类', 'Uncategorized') : b
+}
 
 const groups = computed(() => {
   const kw = filter.q.trim().toLowerCase()
@@ -166,9 +171,9 @@ const total = computed(() => drives.value.length)
 const shownCount = computed(() => groups.value.reduce((s, g) => s + g.items.length, 0))
 
 function transportLabel(t) {
-  if (t === 'net') return '网络'
-  if (t === 'serial') return '串口'
-  return '内置'
+  if (t === 'net') return tr('网络', 'Network')
+  if (t === 'serial') return tr('串口', 'Serial')
+  return tr('内置', 'Built-in')
 }
 function tagClass(t) {
   if (t === 'net') return 'primary'

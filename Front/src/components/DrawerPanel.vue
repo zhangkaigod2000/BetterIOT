@@ -8,7 +8,7 @@
             <h3>{{ title }}</h3>
             <div class="sub mono">{{ subtitle }}</div>
           </div>
-          <button class="btn icon ghost" type="button" aria-label="关闭" data-test="drawer-close" @click="$emit('close')">
+          <button class="btn icon ghost" type="button" :aria-label="tr('关闭', 'Close')" data-test="drawer-close" @click="$emit('close')">
             <Icon name="x" />
           </button>
         </div>
@@ -25,6 +25,7 @@
 
 <script setup>
 import Icon from './Icon.vue'
+import { tr } from '../i18n/locale'
 
 defineProps({
   open: { type: Boolean, default: false },

@@ -21,7 +21,13 @@ const recorder = createRecorder('api')
  * 用例矩阵里有一条 PUT /api/config {WebApiKey:'test-key-123'}，会真实改变服务要求，
  * 所以这里跟随响应更新，并在最后恢复原始配置。
  */
-let apiKey = String(F.config.WebApiKey || '')
+/**
+ * 初始密钥：默认取夹具里的 Config.json 值；
+ * 测试远端实例（例如部署在树莓派上的服务）时用 BETTERIOT_API_KEY 指定该实例的 WebApiKey。
+ */
+let apiKey = process.env.BETTERIOT_API_KEY !== undefined
+  ? String(process.env.BETTERIOT_API_KEY || '')
+  : String(F.config.WebApiKey || '')
 
 function syncKey(res) {
   const cfg = res && res.json && res.json.config
@@ -129,11 +135,12 @@ let deviceBackup = new Map()
 beforeAll(async () => {
   let res = await call('GET', '/api/config', null)
   if (res.status === 401) {
-    apiKey = String(F.config.WebApiKey || '')
-    res = await call('GET', '/api/config', null)
+    res = await call('GET', '/api/config', null, apiKey)
   }
   if (res.status !== 200) throw new Error(`后端未就绪（${BASE}）：HTTP ${res.status}`)
-  configBackup = F.config
+  //备份必须取被测实例当前的真实配置：测试远端网关（例如树莓派）时，
+  //本地仓库的 Config.json 与远端并不相同，用本地值恢复会把远端配置改坏。
+  configBackup = (res.json && Object.keys(res.json).length) ? res.json : F.config
   for (const d of F.realDevices) {
     const r = await call('GET', '/api/devices/' + encodeURIComponent(d.DriveCode), null)
     if (r.status === 200 && r.json) deviceBackup.set(d.DriveCode, r.text)

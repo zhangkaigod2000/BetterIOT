@@ -149,7 +149,98 @@ export function createMockBackend(seed = {}) {
 
   function json(status, body) { return { status, body } }
 
+  /** MCP 服务状态（与 BetterIOT.Service/Web/McpApi.cs 的 StatusOf 同构，字段全小写） */
+  function mcpStatus() {
+    const port = config.McpPort || 5081
+    const path = config.McpPath || '/mcp'
+    return {
+      running: true,
+      port,
+      path,
+      webPort: 5080,
+      url: 'http://127.0.0.1:' + port + path,
+      token: config.McpToken || '',
+      allowRemote: !!config.McpAllowRemote,
+      tools: mcpTools().length,
+      readTools: mcpTools().filter((t) => t.kind === 'read').length,
+      writeTools: mcpTools().filter((t) => t.kind === 'write').length,
+      logDir: 'McpLogs',
+      logFiles: 0,
+      logDays: config.McpLogDays || 10,
+      startedAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      error: ''
+    }
+  }
+
+  /** 工具目录夹具：只放代表性的几条，字段与 McpCatalog 一致 */
+  /* 请求语言：与真实后端一样按 Accept-Language 决定返回中文还是英文（默认中文） */
+  let reqLang = 'zh'
+  function T(zh, en) { return reqLang === 'en' ? en : zh }
+  function readLang(init) {
+    const h = (init && init.headers) || {}
+    const raw = h['Accept-Language'] || h['accept-language'] || ''
+    reqLang = /^en/i.test(String(raw)) ? 'en' : 'zh'
+  }
+
+  function mcpTools() {
+    return [
+      { name: 'system.status', title: T('网关运行状态', 'Gateway runtime status'), kind: 'read', description: T('读取网关整体运行状态', 'Read the overall runtime status of the gateway'), inputSchema: { type: 'object', properties: {} } },
+      { name: 'device.list', title: T('设备与驱动清单', 'Devices and drivers'), kind: 'read', description: T('列出全部设备与驱动运行状态', 'List all devices and the running state of their drivers'), inputSchema: { type: 'object', properties: {} } },
+      { name: 'point.search', title: T('点位检索', 'Data point search'), kind: 'read', description: T('按关键字检索点位', 'Search data points by keyword'), inputSchema: { type: 'object', properties: { keyword: { type: 'string' } } } },
+      { name: 'events.list', title: T('异常与事件', 'Faults and events'), kind: 'read', description: T('读取最近的异常事件', 'Read the most recent fault events'), inputSchema: { type: 'object', properties: { level: { type: 'string' } } } },
+      { name: 'device.cycle.set', title: T('修改采集周期', 'Change collection cycle time'), kind: 'write', description: T('修改某台设备的采集周期', 'Change the collection cycle time of a device'), inputSchema: { type: 'object', properties: { code: { type: 'string' }, cycle_time: { type: 'integer' } } } },
+      { name: 'device.start', title: T('启动驱动', 'Start driver'), kind: 'write', description: T('启动某台设备的驱动', 'Start the driver of a device'), inputSchema: { type: 'object', properties: { code: { type: 'string' } } } }
+    ]
+  }
+
+  /** 助手状态：只有配好至少一套可用的 LLM 才 enabled（与 BetterIOT.Service/Web/AssistantApi.cs 的 StatusOf 一致） */
+  function assistantStatus() {
+    const list = Array.isArray(config.LlmProfiles) ? config.LlmProfiles : []
+    const usable = list.filter((x) => x && x.enabled !== false && x.baseUrl && x.model)
+    const active = usable.find((x) => x.id === config.AiActiveLlm) || usable[0] || null
+    const ready = !!config.AiEnable && !!active
+    return {
+      enabled: ready,
+      assistantEnabled: !!config.AiEnable,
+      mode: ready ? 'llm' : 'off',
+      localAvailable: true,
+      reason: ready ? '' : T('助手还没有可用的大模型。', 'The assistant has no usable LLM profile yet.'),
+      activeId: ready ? active.id : '',
+      provider: ready ? active.provider : '',
+      llmName: ready ? active.name : '',
+      model: ready ? active.model : '',
+      baseUrl: ready ? active.baseUrl : '',
+      timeoutSeconds: ready ? (active.timeoutSeconds || 60) : 0,
+      temperature: ready ? (active.temperature === undefined ? 0.7 : active.temperature) : 0,
+      maxTokens: ready ? (active.maxTokens || 2048) : 0,
+      mcpRunning: true,
+      tools: mcpTools().length,
+      readTools: mcpTools().filter((t) => t.kind === 'read').length,
+      writeTools: mcpTools().filter((t) => t.kind === 'write').length,
+      maxRounds: 4, maxProfiles: 12,
+      timeoutRange: { min: 5, max: 600, def: 60 },
+      providers: ['openai', 'deepseek', 'ollama', 'azure-openai', 'custom'],
+      profiles: list.map((x) => ({
+        id: x.id, name: x.name || '', provider: x.provider || 'custom', baseUrl: x.baseUrl || '', model: x.model || '',
+        apiKey: x.apiKey || '', timeoutSeconds: x.timeoutSeconds || 60,
+        temperature: x.temperature === undefined ? 0.7 : x.temperature, maxTokens: x.maxTokens || 2048,
+        systemPrompt: x.systemPrompt || '', enabled: x.enabled !== false, remark: x.remark || '',
+        hasKey: !!x.apiKey, keyMasked: x.apiKey ? '****' : '',
+        usable: !!(x.enabled !== false && x.baseUrl && x.model),
+        active: ready && !!active && x.id === active.id
+      })),
+      greeting: ready
+        ? T('（测试夹具）我是这台网关的助手，现在用的是「', '(Test fixture) I am this gateway\'s assistant, currently using "') + active.name + T('」(', '") ') + active.model + T('。', '.')
+        : T('助手需要先配好一个大模型（接口地址 + 模型名）才能使用。配好后这里会显示问候语与常用问题。', 'The assistant needs one LLM profile (API base URL + model name) before it can be used. Once it is configured, a greeting and suggested questions will appear here.'),
+      suggestions: reqLang === 'en'
+        ? ['What is the status of this gateway right now', 'Which devices are collecting data now', 'How much data is backlogged in the local cache', 'Set the cycle time of SIM001 to 5 seconds']
+        : ['现在网关的运行情况怎么样', '现在有哪些设备在采集', '本地缓存积压了多少数据', '把 SIM001 的采集周期改成 5 秒']
+    }
+  }
+
   function handle(rawUrl, init = {}) {
+    readLang(init)
     const method = (init.method || 'GET').toUpperCase()
     const u = new URL(rawUrl, 'http://127.0.0.1:5080')
     const p = u.pathname
@@ -276,6 +367,69 @@ export function createMockBackend(seed = {}) {
       if (level === 'warn') list = list.filter((e) => e.level === 'warn' || e.level === 'error')
       else if (level === 'error') list = list.filter((e) => e.level === 'error')
       return json(200, { serverTime: new Date().toISOString(), total: list.length, capacity: 500, events: list.slice(0, limit) })
+    }
+
+    if (p === '/api/mcp/status' && method === 'GET') {
+      return json(200, mcpStatus())
+    }
+
+    if (p === '/api/mcp/tools' && method === 'GET') {
+      return json(200, { tools: mcpTools() })
+    }
+
+    if (p === '/api/mcp/logs' && method === 'GET') {
+      return json(200, { entries: [], files: [], dir: 'McpLogs', logDays: config.McpLogDays || 10 })
+    }
+
+    if (p === '/api/mcp/control' && method === 'POST') {
+      return json(200, { ok: true, note: '（测试夹具）MCP 已处理', status: mcpStatus() })
+    }
+
+    if (p === '/api/mcp/test' && method === 'POST') {
+      return json(200, { ok: true, tools: mcpTools().length, latencyMs: 12, error: '' })
+    }
+
+    if (p === '/api/mcp/route' && method === 'POST') {
+      return json(200, { question: '', candidates: [] })
+    }
+
+    if (p === '/api/assistant/status' && method === 'GET') {
+      return json(200, assistantStatus())
+    }
+
+    if (p === '/api/assistant/llm/save' && method === 'POST') {
+      let data
+      try { data = JSON.parse(body) } catch (e) { return json(400, { error: '请求格式错误' }) }
+      config.AiEnable = !!(data && data.aiEnable)
+      config.LlmProfiles = Array.isArray(data && data.profiles) ? data.profiles : []
+      config.AiActiveLlm = (data && data.activeId) || ''
+      pushEvent('info', '助手', '', 'LLM 配置已保存（' + config.LlmProfiles.length + ' 套）')
+      return json(200, { ok: true, note: '（测试夹具）LLM 配置已保存', status: assistantStatus() })
+    }
+
+    if (p === '/api/assistant/llm/test' && method === 'POST') {
+      return json(200, { ok: true, latencyMs: 42, message: '（测试夹具）连接成功，往返 42 ms', reply: 'pong' })
+    }
+
+    if (p === '/api/assistant/ask' && method === 'POST') {
+      let data
+      try { data = JSON.parse(body) } catch (e) { return json(400, { error: '请求格式错误' }) }
+      const question = String((data && data.question) || '')
+      if (!question) return json(400, { error: 'question 不能为空' })
+      const st = statusBody()
+      const live = (st.runningDrives || []).length
+      return json(200, {
+        ok: true,
+        mode: 'local',
+        question,
+        tool: 'system.status',
+        title: '读取网关运行状态',
+        args: {},
+        answer: '当前有 ' + live + ' 个驱动在运行，本地待上报 ' + st.pendingRows + ' 条数据。',
+        data: st,
+        message: '',
+        candidates: [{ tool: 'system.status', title: '读取网关运行状态', kind: 'read', score: 1, reasons: ['（测试夹具）固定路由'] }]
+      })
     }
 
     return json(404, { error: '未找到接口 ' + method + ' ' + p })

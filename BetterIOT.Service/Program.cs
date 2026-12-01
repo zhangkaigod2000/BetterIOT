@@ -67,6 +67,10 @@ namespace BetterIOT.Service
             ///启动InfluxDB落库服务（订阅MQTT后写入时序库）
             builder.Services.AddHostedService<InfluxService>();
 
+            //MCP 服务（Model Context Protocol）：独立端口上的 JSON-RPC 端点，可由 Web 配置端启停
+            builder.Services.AddSingleton<BetterIOT.Service.Mcp.McpRuntime>();
+            builder.Services.AddHostedService<BetterIOT.Service.Mcp.McpServerHostedService>();
+
             //Vue 前端（Front/）独立端口开发时直接跨域调用 /api/*
             builder.Services.AddCors(options =>
             {
@@ -98,6 +102,8 @@ namespace BetterIOT.Service
 
             //Web 配置管理端
             app.MapBetterIotApi();
+            app.MapMcpApi(app.Services.GetRequiredService<BetterIOT.Service.Mcp.McpRuntime>());
+            app.MapAssistantApi();
 
             app.Run();
         }

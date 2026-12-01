@@ -67,6 +67,13 @@ namespace BetterIOT.Service.Core
         {
             while (!_CancellationToken.IsCancellationRequested)
             {
+                //MQTT 关闭时不轮询本地库：客户端没有创建，取到数据也无从投递，
+                //否则每轮都会在 mQTTTran 上抛 NullReferenceException。
+                if (Program.configInfo.MQTTEnable == false || mQTTTran == null)
+                {
+                    _CancellationToken.WaitHandle.WaitOne(SendIntervalMs);
+                    continue;
+                }
                 int pending = 0;
                 try
                 {

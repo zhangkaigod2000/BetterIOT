@@ -13,6 +13,7 @@ import { state } from '../../../src/store/appStore'
 import { api } from '../../../src/api/client'
 import { createMockBackend } from '../../helpers/mockBackend.js'
 import { fixtures } from '../../helpers/fixtures.js'
+import { setLang } from '../../../src/i18n/locale'
 
 export const F = fixtures()
 
@@ -83,6 +84,8 @@ export function resetStubs() {
 /* ------------------------------------------------------------------ 状态复位 */
 
 export function resetState() {
+  //界面文案断言都是中文：每次挂载都把语言复位（双语切换本身的验证在 tests/ui/i18n.test.js）
+  setLang('zh')
   state.status = null
   state.config = null
   state.drives = []

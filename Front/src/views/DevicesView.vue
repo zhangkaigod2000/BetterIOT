@@ -7,7 +7,7 @@
           <Icon name="search" />
           <input
             class="input" type="text" data-test="search"
-            v-model="filter.q" placeholder="搜索设备编号 / 协议 / 描述"
+            v-model="filter.q" :placeholder="tr('搜索设备编号 / 协议 / 描述', 'Search device code / protocol / description')"
           >
         </div>
         <div class="seg">
@@ -21,7 +21,7 @@
         <span class="spacer"></span>
         <span class="tbl-sub mono">GET /api/devices · {{ filtered.length }} / {{ state.devices.length }}</span>
         <button class="btn primary" type="button" data-test="add-device" @click="openDrawer(null)">
-          <Icon name="plus" /><span>新增设备</span>
+          <Icon name="plus" /><span>{{ tr('新增设备', 'Add device') }}</span>
         </button>
       </div>
 
@@ -35,8 +35,8 @@
         <table class="tbl">
           <thead>
             <tr>
-              <th>设备编号 / 描述</th><th>协议驱动</th><th>接入</th><th>状态</th>
-              <th class="num">最后心跳</th><th class="num">周期</th><th class="num">操作</th>
+              <th>{{ tr('设备编号 / 描述', 'Device code / description') }}</th><th>{{ tr('协议驱动', 'Protocol driver') }}</th><th>{{ tr('接入', 'Access') }}</th><th>{{ tr('状态', 'Status') }}</th>
+              <th class="num">{{ tr('最后心跳', 'Last heartbeat') }}</th><th class="num">{{ tr('周期', 'Cycle') }}</th><th class="num">{{ tr('操作', 'Actions') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -57,25 +57,25 @@
               <td class="num">{{ d.CycleTime }} ms</td>
               <td class="acts">
                 <button class="btn sm ghost" type="button" data-test="row-edit" :data-code="d.DriveCode" @click="openDrawer(d.DriveCode)">
-                  <Icon name="edit" extra="ic-sm" /><span>编辑</span>
+                  <Icon name="edit" extra="ic-sm" /><span>{{ tr('编辑', 'Edit') }}</span>
                 </button>
                 <button
                   class="btn sm ghost" type="button" data-test="row-points" :data-code="d.DriveCode"
                   @click="router.push({ name: 'points', query: { code: d.DriveCode } })"
                 >
-                  <Icon name="list" extra="ic-sm" /><span>点位</span>
+                  <Icon name="list" extra="ic-sm" /><span>{{ tr('点位', 'Points') }}</span>
                 </button>
                 <button
                   v-if="d.Running" class="btn sm ghost" type="button" data-test="row-stop" :data-code="d.DriveCode"
                   :disabled="!!busy[d.DriveCode]" @click="toggle(d, false)"
                 >
-                  <Icon name="stop" extra="ic-sm" /><span>停止</span>
+                  <Icon name="stop" extra="ic-sm" /><span>{{ tr('停止', 'Stop') }}</span>
                 </button>
                 <button
                   v-else class="btn sm ghost" type="button" data-test="row-start" :data-code="d.DriveCode"
                   :disabled="!!busy[d.DriveCode]" @click="toggle(d, true)"
                 >
-                  <Icon name="play" extra="ic-sm" /><span>启动</span>
+                  <Icon name="play" extra="ic-sm" /><span>{{ tr('启动', 'Start') }}</span>
                 </button>
                 <button class="btn sm danger" type="button" data-test="row-delete" :data-code="d.DriveCode" @click="askDelete(d)">
                   <Icon name="trash" extra="ic-sm" />
@@ -89,9 +89,9 @@
       <!-- ===== 空态 ===== -->
       <div v-else class="empty" data-test="empty-state">
         <Icon name="search" extra="ic-lg" />
-        <p>{{ state.devices.length ? '没有匹配的设备配置' : '还没有任何设备配置' }}</p>
+        <p>{{ state.devices.length ? tr('没有匹配的设备配置', 'No device config matches the filter') : tr('还没有任何设备配置', 'No device configs yet') }}</p>
         <button class="btn" type="button" @click="openDrawer(null)">
-          <Icon name="plus" /><span>新增第一个设备</span>
+          <Icon name="plus" /><span>{{ tr('新增第一个设备', 'Add your first device') }}</span>
         </button>
       </div>
     </div>
@@ -99,57 +99,57 @@
     <div class="note info">
       <Icon name="info" />
       <div>
-        设备配置写入 <span class="mono">DriveConfig/{DriveCode}.json</span>，保存后服务端会停止并重新启动该设备的驱动进程；
-        新增设备时只能选择 <span class="mono">DriveList.json</span> 中已有的 DriveType。
+        {{ tr('设备配置写入', 'Device configs are written to') }} <span class="mono">DriveConfig/{DriveCode}.json</span>{{ tr('，保存后服务端会停止并重新启动该设备的驱动进程；新增设备时只能选择', '; saving stops and restarts the driver process of that device. A new device can only use a DriveType already listed in') }}
+        <span class="mono">DriveList.json</span>{{ tr(' 中已有的 DriveType。', '.') }}
       </div>
     </div>
 
     <!-- ===== 新增 / 编辑设备抽屉 ===== -->
     <DrawerPanel
       :open="drawer.open"
-      :title="drawer.code ? '编辑设备 ' + drawer.code : '新增设备'"
-      subtitle="PUT /api/devices/{code} — 保存后该设备的驱动进程会自动重启"
+      :title="drawer.code ? tr(`编辑设备 ${drawer.code}`, `Edit device ${drawer.code}`) : tr('新增设备', 'Add device')"
+      :subtitle="tr('PUT /api/devices/{code} — 保存后该设备的驱动进程会自动重启', 'PUT /api/devices/{code} — saving automatically restarts the driver process of this device')"
       @close="closeDrawer"
     >
       <div class="form-grid" data-test="device-drawer">
         <div class="field" data-field-wrap="DriveCode" :class="{ err: !!errors.DriveCode }">
-          <label>DriveCode 设备编号</label>
+          <label>{{ tr('DriveCode 设备编号', 'DriveCode (device code)') }}</label>
           <input
             class="input mono" type="text" data-field="DriveCode"
             v-model="form.DriveCode" :disabled="!!drawer.code" placeholder="CNC-HAAS-02"
           >
-          <span class="hint">{{ drawer.code ? '设备编号即 DriveConfig 文件名，不可修改' : '仅允许字母、数字、下划线、连字符' }}</span>
-          <span class="field-err"><Icon name="alert" extra="ic-sm" />{{ errors.DriveCode || '仅允许字母、数字、下划线、连字符' }}</span>
+          <span class="hint">{{ drawer.code ? tr('设备编号即 DriveConfig 文件名，不可修改', 'The device code is the DriveConfig file name and cannot be changed') : tr('仅允许字母、数字、下划线、连字符', 'Letters, digits, underscores and hyphens only') }}</span>
+          <span class="field-err"><Icon name="alert" extra="ic-sm" />{{ errors.DriveCode || tr('仅允许字母、数字、下划线、连字符', 'Letters, digits, underscores and hyphens only') }}</span>
         </div>
 
         <div class="field" data-field-wrap="DriveType" :class="{ err: !!errors.DriveType }">
-          <label>DriveType 采集协议</label>
+          <label>{{ tr('DriveType 采集协议', 'DriveType (acquisition protocol)') }}</label>
           <select class="input mono" data-field="DriveType" v-model="form.DriveType" @change="syncConn">
-            <option value="">— 选择驱动 —</option>
+            <option value="">{{ tr('— 选择驱动 —', '— select a driver —') }}</option>
             <optgroup v-for="g in driveGroups" :key="g.brand" :label="g.brand">
               <option v-for="d in g.items" :key="d.DriveType" :value="d.DriveType">{{ d.DriveName }}</option>
             </optgroup>
           </select>
-          <span class="hint">来自 GET /api/drives（DriveList.json）</span>
-          <span class="field-err"><Icon name="alert" extra="ic-sm" />{{ errors.DriveType || '必须选择 DriveList.json 中的驱动' }}</span>
+          <span class="hint">{{ tr('来自 GET /api/drives（DriveList.json）', 'From GET /api/drives (DriveList.json)') }}</span>
+          <span class="field-err"><Icon name="alert" extra="ic-sm" />{{ errors.DriveType || tr('必须选择 DriveList.json 中的驱动', 'You must select a driver from DriveList.json') }}</span>
         </div>
 
         <div class="field span2" data-field-wrap="ReMark" :class="{ err: !!errors.ReMark }">
-          <label>ReMark 描述</label>
-          <textarea class="textarea" data-field="ReMark" v-model="form.ReMark" placeholder="设备用途、产线位置"></textarea>
-          <span class="field-err"><Icon name="alert" extra="ic-sm" />{{ errors.ReMark || '不能为空' }}</span>
+          <label>{{ tr('ReMark 描述', 'ReMark (description)') }}</label>
+          <textarea class="textarea" data-field="ReMark" v-model="form.ReMark" :placeholder="tr('设备用途、产线位置', 'What the device does, where it sits on the line')"></textarea>
+          <span class="field-err"><Icon name="alert" extra="ic-sm" />{{ errors.ReMark || tr('不能为空', 'is required') }}</span>
         </div>
 
         <div class="field" data-field-wrap="CycleTime" :class="{ err: !!errors.CycleTime }">
-          <label>CycleTime 采集周期 (ms)</label>
+          <label>{{ tr('CycleTime 采集周期 (ms)', 'CycleTime (poll cycle, ms)') }}</label>
           <input class="input mono" type="number" min="100" step="100" data-field="CycleTime" v-model="form.CycleTime">
-          <span class="hint">周期小于 100ms 时服务端会回落到 1000ms</span>
-          <span class="field-err"><Icon name="alert" extra="ic-sm" />{{ errors.CycleTime || '采集周期不能小于 100ms' }}</span>
+          <span class="hint">{{ tr('周期小于 100ms 时服务端会回落到 1000ms', 'A cycle below 100ms falls back to 1000ms on the server') }}</span>
+          <span class="field-err"><Icon name="alert" extra="ic-sm" />{{ errors.CycleTime || tr('采集周期不能小于 100ms', 'the poll cycle cannot be below 100ms') }}</span>
         </div>
 
         <div class="span2">
           <div class="row" style="justify-content:space-between;margin-bottom:8px">
-            <b style="font-size:13px;color:var(--text-sub)">连接参数</b>
+            <b style="font-size:13px;color:var(--text-sub)">{{ tr('连接参数', 'Connection parameters') }}</b>
             <span class="tbl-sub">
               <span class="tag" :class="transportClass(form.DriveType)">{{ transportText(form.DriveType) }}</span>
               <span class="mono"> {{ configClass(form.DriveType) }}</span>
@@ -172,31 +172,31 @@
                 :placeholder="f.ph || ''" v-model="form.conn[f.key]"
               >
               <span class="hint" v-if="f.hint">{{ f.hint }}</span>
-              <span class="field-err"><Icon name="alert" extra="ic-sm" />{{ errors['conn.' + f.key] || '不能为空' }}</span>
+              <span class="field-err"><Icon name="alert" extra="ic-sm" />{{ errors['conn.' + f.key] || tr('不能为空', 'is required') }}</span>
             </div>
           </div>
-          <div class="tbl-sub" v-else>该驱动不需要外部连接参数（内置模拟驱动）。</div>
+          <div class="tbl-sub" v-else>{{ tr('该驱动不需要外部连接参数（内置模拟驱动）。', 'This driver needs no external connection parameters (built-in simulator driver).') }}</div>
         </div>
       </div>
 
       <div class="note info" style="margin-top:8px">
         <Icon name="info" />
         <div>
-          配置写入 <span class="mono">DriveConfig/{{ drawer.code || '{编号}' }}.json</span>，
-          字段与 <span class="mono">{{ form.DriveType || '所选驱动' }}</span> 对应的配置类一致；点位在保存后到「点位配置」中维护。
+          {{ tr('配置写入', 'The config is written to') }} <span class="mono">DriveConfig/{{ drawer.code || tr('{编号}', '{code}') }}.json</span>{{ tr('，字段与', 'and its fields match the config class of') }}
+          <span class="mono">{{ form.DriveType || tr('所选驱动', 'the selected driver') }}</span>{{ tr(' 对应的配置类一致；点位在保存后到「点位配置」中维护。', '. Data points are maintained on the Data Points page after saving.') }}
         </div>
       </div>
 
       <template #footer>
-        <button class="btn ghost" type="button" data-test="cancel-device" @click="closeDrawer">取消</button>
+        <button class="btn ghost" type="button" data-test="cancel-device" @click="closeDrawer">{{ tr('取消', 'Cancel') }}</button>
         <button
           v-if="drawer.code" class="btn" type="button" data-test="goto-points"
           @click="gotoPoints"
         >
-          <Icon name="list" /><span>编辑点位</span>
+          <Icon name="list" /><span>{{ tr('编辑点位', 'Edit data points') }}</span>
         </button>
         <button class="btn primary" type="button" data-test="save-device" :disabled="saving" @click="save">
-          <Icon name="check" /><span>保存并重启驱动</span>
+          <Icon name="check" /><span>{{ tr('保存并重启驱动', 'Save and restart driver') }}</span>
         </button>
       </template>
     </DrawerPanel>
@@ -204,9 +204,9 @@
     <!-- ===== 删除确认 ===== -->
     <ConfirmDialog
       :open="!!deleting"
-      :title="'删除设备 ' + (deleting && deleting.DriveCode || '')"
-      :text="'将删除 DriveConfig/' + (deleting && deleting.DriveCode || '{code}') + '.json 并停止该设备的驱动进程；本地缓存中已采集的数据不会删除。此操作不可撤销。'"
-      confirm-text="删除并停止驱动"
+      :title="tr(`删除设备 ${deleting && deleting.DriveCode || ''}`, `Delete device ${deleting && deleting.DriveCode || ''}`)"
+      :text="tr(`将删除 DriveConfig/${deleting && deleting.DriveCode || '{code}'}.json 并停止该设备的驱动进程；本地缓存中已采集的数据不会删除。此操作不可撤销。`, `DriveConfig/${deleting && deleting.DriveCode || '{code}'}.json will be deleted and the driver process of this device stopped. Data already collected in the local cache is not removed. This action cannot be undone.`)"
+      :confirm-text="tr('删除并停止驱动', 'Delete and stop driver')"
       :busy="!!deleting && delBusy"
       @cancel="deleting = null"
       @confirm="doDelete"
@@ -223,15 +223,16 @@ import ConfirmDialog from '../components/ConfirmDialog.vue'
 import { actions, driveMeta, state, toast } from '../store/appStore'
 import { connFields, buildDeviceConfig, readDeviceModel, transportOf, validateDeviceForm } from '../domain/pointSchema'
 import { since } from '../domain/format'
+import { tr } from '../i18n/locale'
 
 const router = useRouter()
 const route = useRoute()
 
 const SEGMENTS = [
-  { key: 'all', label: '全部' },
-  { key: 'running', label: '运行中' },
-  { key: 'silent', label: '无心跳' },
-  { key: 'stopped', label: '已停止' }
+  { key: 'all', get label() { return tr('全部', 'All') } },
+  { key: 'running', get label() { return tr('运行中', 'Running') } },
+  { key: 'silent', get label() { return tr('无心跳', 'No heartbeat') } },
+  { key: 'stopped', get label() { return tr('已停止', 'Stopped') } }
 ]
 
 const filter = reactive({ q: '', status: 'all' })
@@ -260,15 +261,15 @@ function configClass(type) {
 }
 function transportText(type) {
   const t = transportOf(type)
-  return t === 'net' ? '网络' : (t === 'serial' ? '串口' : '内置')
+  return t === 'net' ? tr('网络', 'Network') : (t === 'serial' ? tr('串口', 'Serial') : tr('内置', 'Built-in'))
 }
 function transportClass(type) {
   const t = transportOf(type)
   return t === 'net' ? 'primary' : (t === 'serial' ? 'warn' : '')
 }
 function stateOf(d) {
-  if (!d.Running) return { tone: '', text: '已停止' }
-  return d.LastSeen ? { tone: 'ok', text: '在线' } : { tone: 'danger', text: '无心跳' }
+  if (!d.Running) return { tone: '', text: tr('已停止', 'Stopped') }
+  return d.LastSeen ? { tone: 'ok', text: tr('在线', 'Online') } : { tone: 'danger', text: tr('无心跳', 'No heartbeat') }
 }
 
 async function toggle(d, start) {
@@ -329,7 +330,7 @@ async function openDrawer(code) {
     try {
       raw = await actions.loadDevice(code)
     } catch (e) {
-      toast('err', '读取设备配置失败', e.message || String(e))
+      toast('err', tr('读取设备配置失败', 'Failed to read the device config'), e.message || String(e))
     }
     if (!raw) { drawer.code = ''; return }
     const model = readDeviceModel(raw)
@@ -385,10 +386,10 @@ async function save() {
   try {
     await actions.saveDevice(model.DriveCode, buildDeviceConfig(model))
     closeDrawer()
-    toast('ok', '已保存 ' + model.DriveCode, '驱动已自动重启，新配置立即生效')
+    toast('ok', tr(`已保存 ${model.DriveCode}`, `Saved ${model.DriveCode}`), tr('驱动已自动重启，新配置立即生效', 'The driver has been restarted and the new config is in effect'))
     actions.loadStatus().catch(() => null)
   } catch (e) {
-    toast('err', '保存失败（' + (e.status || 500) + '）', e.message || String(e))
+    toast('err', tr(`保存失败（${e.status || 500}）`, `Save failed (${e.status || 500})`), e.message || String(e))
   } finally {
     saving.value = false
   }
@@ -405,10 +406,10 @@ async function doDelete() {
   try {
     await actions.deleteDevice(d.DriveCode)
     deleting.value = null
-    toast('ok', '已删除 ' + d.DriveCode, '该设备的驱动进程已停止')
+    toast('ok', tr(`已删除 ${d.DriveCode}`, `Deleted ${d.DriveCode}`), tr('该设备的驱动进程已停止', 'The driver process of this device has been stopped'))
     actions.loadStatus().catch(() => null)
   } catch (e) {
-    toast('err', '删除失败', e.message || String(e))
+    toast('err', tr('删除失败', 'Delete failed'), e.message || String(e))
   } finally {
     delBusy.value = false
   }
